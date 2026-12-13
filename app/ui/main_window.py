@@ -17,9 +17,10 @@ from app.core.converter_registry import convert_file
 from app.core import ffmpeg_manager, libreoffice_manager
 from app.converters import docs
 from app.utils.paths import default_output_dir, staging_dir, assets_dir
-from app.ui import theme, icons
+from app.ui import theme, icons, dnd
 from app.ui.textfit import fit_text
 from app.ui.tooltip import Tooltip
+from app.ui.settings_view import SettingsView
 from app.i18n import t, tn, LANG
 
 ctk.set_appearance_mode("dark")
@@ -30,19 +31,6 @@ ctk.set_appearance_mode("dark")
 PAGE_SIZE = 40
 ROWS_PER_TICK = 2  # rows built per 10 ms tick, so adding files never freezes the window
 
-# --- optional drag & drop -------------------------------------------------
-try:
-    from tkinterdnd2 import DND_FILES, TkinterDnD
-
-    class _BaseWindow(ctk.CTk, TkinterDnD.DnDWrapper):
-        def __init__(self, *a, **kw):
-            super().__init__(*a, **kw)
-            self.TkdndVersion = TkinterDnD._require(self)
-
-    DND_AVAILABLE = True
-except Exception:  # pragma: no cover - optional dependency
-    _BaseWindow = ctk.CTk
-    DND_AVAILABLE = False
 
 
 # --- button vocabulary: one primary at a time, everything else recedes -------
@@ -236,7 +224,7 @@ class JobRow(ctk.CTkFrame):
             self._on_download(self.job)
 
 
-class App(_BaseWindow):
+class App(dnd.DndWindow):
     def __init__(self):
         super().__init__()
         self.title(t("app_title"))
@@ -268,11 +256,8 @@ class App(_BaseWindow):
 
         self.bind("<Control-o>", lambda _e: self._add_files())
         self.bind("<Escape>", lambda _e: self._show_view("main"))
-        if DND_AVAILABLE:
-            self.drop_target_register(DND_FILES)
-            self.dnd_bind("<<DropEnter>>", self._on_drop_enter)
-            self.dnd_bind("<<DropLeave>>", self._on_drop_leave)
-            self.dnd_bind("<<Drop>>", self._on_drop)
+        dnd.register(self, lambda: self._set_drop_highlight(True),
+                     lambda: self._set_drop_highlight(False), self._add_paths)
 
     # ------------------------------------------------------------------ shell
     def _set_window_icon(self) -> None:
@@ -308,6 +293,12 @@ class App(_BaseWindow):
 
         chips = ctk.CTkFrame(header, fg_color="transparent")
         chips.pack(side="right")
+        settings_btn = ctk.CTkButton(
+            chips, text="", image=icons.icon("sliders", theme.TEXT_MUTED, 17), width=38, height=30,
+            corner_radius=8, command=lambda: self._show_view("settings"), **_ghost(),
+        )
+        settings_btn.pack(side="right", padx=(6, 0))
+        Tooltip(settings_btn, lambda: t("settings_title"))
         self.chip_lo = ctk.CTkButton(
             chips, text=t("engine_libreoffice_name"), image=icons.dot(theme.TEXT_MUTED), compound="left",
             width=112, height=30, corner_radius=8, font=(theme.FONT_FAMILY, 12),
@@ -328,16 +319,21 @@ class App(_BaseWindow):
 
         self.main_view = ctk.CTkFrame(body, fg_color="transparent")
         self.engines_view = ctk.CTkFrame(body, fg_color="transparent")
-        self.main_view.grid(row=0, column=0, sticky="nsew")
-        self.engines_view.grid(row=0, column=0, sticky="nsew")
+        self.settings_view = SettingsView(body, lambda: self._show_view("main"))
+        for view in (self.main_view, self.engines_view, self.settings_view):
+            view.grid(row=0, column=0, sticky="nsew")
 
         self._build_main(self.main_view)
         self._build_engines(self.engines_view)
         self._show_view("main")
 
     def _show_view(self, name: str) -> None:
+        if self._view == "settings" and name != "settings":
+            self.settings_view.on_hide()  # stop polling the background agent
         self._view = name
-        (self.engines_view if name == "engines" else self.main_view).tkraise()
+        {"engines": self.engines_view, "settings": self.settings_view}.get(name, self.main_view).tkraise()
+        if name == "settings":
+            self.settings_view.on_show()
 
     # ------------------------------------------------------------- main view
     def _build_main(self, mv) -> None:
@@ -661,19 +657,6 @@ class App(_BaseWindow):
     # ------------------------------------------------------------ drag & drop
     def _set_drop_highlight(self, on: bool) -> None:
         self.drop_zone.configure(border_color=theme.CHAMPAGNE if on else theme.INK)
-
-    def _on_drop_enter(self, event):
-        self._set_drop_highlight(True)
-        return event.action
-
-    def _on_drop_leave(self, event):
-        self._set_drop_highlight(False)
-        return event.action
-
-    def _on_drop(self, event):
-        self._set_drop_highlight(False)
-        self._add_paths(list(self.tk.splitlist(event.data)))
-        return event.action
 
     # ---------------------------------------------------------- output folder
     def _refit_out_dir(self) -> None:

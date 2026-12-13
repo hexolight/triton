@@ -16,6 +16,22 @@ Dosyalar sunucuya yüklenmez, dönüşüm tarayıcıda yapılır (kaynak: [`web/
 Masaüstü sürümünden farkları: PowerPoint, eski `.doc/.ppt/.rtf` ve `.odp` yok; PDF → Word yalnızca metni
 taşır; video/ses için FFmpeg (≈30 MB) ilk kullanımda indirilir, masaüstüne göre yavaştır ve dosya başına 1 GB sınırı vardır.
 
+### Windows entegrasyonu
+
+Sağ üstteki ayar simgesinden iki kısayol açılabilir:
+
+- **Sağ tık menüsü:** Explorer'da bir dosyaya sağ tıklayınca «Triton ile dönüştür»
+  çıkar. Windows 11'de klasik menüdedir: sağ tık → Daha fazla seçenek göster
+  (ya da Shift+sağ tık).
+- **Hızlı pencere kısayolu:** Varsayılanı `Ctrl+Alt+T`. Explorer'da seçili dosyalar
+  doğrudan küçük pencereye düşer; pencereye sürükleyip bırakmak da olur. Kısayolun
+  çalışması için Triton saat alanında bekler, «Windows ile başlat» ile her oturumda
+  hazır olur.
+
+Hızlı pencerede dönüştürülen dosyalar kaynak dosyanın klasörüne kaydedilir. Kayıt
+defteri girdileri yalnızca kullanıcı hesabına yazılır (`HKEY_CURRENT_USER`), yönetici
+izni gerekmez ve anahtar aynı ekrandan kapatılınca geri silinir.
+
 ### Desteklenen formatlar
 
 - **Video:** mp4, mkv, avi, mov, webm, flv, wmv, m4v, mpg, ts, 3gp (+ videodan ses çıkarma)
@@ -95,6 +111,22 @@ The same interface in the browser: **[triton-converter.vercel.app](https://trito
 Files are not uploaded; conversion runs in your browser (source: [`web/`](web)).
 Differences from the desktop app: no PowerPoint, legacy `.doc/.ppt/.rtf` or `.odp`; PDF → Word carries text only;
 video/audio use FFmpeg (≈30 MB) downloaded on first use, which is slower than desktop and capped at 1 GB per file.
+
+### Windows integration
+
+Two shortcuts can be switched on from the settings icon at the top right:
+
+- **Right-click menu:** right-click a file in Explorer and you get
+  “Convert with Triton”. On Windows 11 it lives in the classic menu:
+  right-click → Show more options (or Shift+right-click).
+- **Quick window shortcut:** `Ctrl+Alt+T` by default. Files selected in Explorer
+  drop straight into the small window, and you can drag files onto it too. Triton
+  waits in the notification area so the shortcut is ready; “Start with Windows”
+  keeps it ready after every sign-in.
+
+Files converted in the quick window are saved next to the original. The registry
+entries are written to the current user only (`HKEY_CURRENT_USER`), need no
+administrator rights, and are removed again when the switch is turned off.
 
 ### Supported formats
 

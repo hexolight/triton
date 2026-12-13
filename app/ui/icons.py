@@ -42,6 +42,11 @@ _SHAPES: dict[str, list[list[tuple[float, float]]]] = {
     ],
     "alert": [_arc(12, 12, 9, 0, 360, 36), [(12, 7.5), (12, 13)], [(12, 16.6), (12, 16.7)]],
     "check": [[(5, 12.5), (10, 17.5), (19, 7)]],
+    # two tracks with a handle each: settings, without borrowing a gear glyph
+    "sliders": [
+        [(4, 8.5), (20, 8.5)], _arc(15, 8.5, 2.7, 0, 360, 20),
+        [(4, 15.5), (20, 15.5)], _arc(9, 15.5, 2.7, 0, 360, 20),
+    ],
 }
 
 

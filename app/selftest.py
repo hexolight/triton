@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 import sys
+import time
 import traceback
 from pathlib import Path
 
@@ -105,9 +106,71 @@ def run(folder: str) -> int:
     except Exception:  # noqa: BLE001
         record("pdf -> docx / png", False, traceback.format_exc().splitlines()[-1])
 
+    if sys.platform == "win32":
+        _check_shell_integration(record, work)
+
     lines.append(f"DONE failed={failed}")
     report.write_text("\n".join(lines), encoding="utf-8")
     return 1 if failed else 0
+
+
+def _check_shell_integration(record, work: Path) -> None:
+    """The Explorer menu, the hotkey and the hand-off between processes.
+
+    These lean on winreg, ctypes and comtypes, which a frozen build can easily
+    leave out, so each one is exercised for real -- on a made-up extension and
+    a throwaway socket, never on the user's own settings.
+    """
+    from app.shell import hotkeys, ipc, registry
+
+    combo = "ctrl+alt+t"
+    expected = (hotkeys.MOD_CONTROL | hotkeys.MOD_ALT | hotkeys.MOD_NOREPEAT, ord("T"))
+    record("hotkey parsing", hotkeys.parse(combo) == expected and hotkeys.label(combo) == "Ctrl+Alt+T")
+
+    ext = "tritonselftest"
+    try:
+        registry.write_verb(ext)
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, registry._verb_path(ext) + r"\command") as key:
+            written = winreg.QueryValueEx(key, None)[0]
+        # the command is written into the report too: it is what Explorer will run
+        record("explorer menu registration", written == registry.launch_command("--quick", "%1"), written)
+    except Exception:  # noqa: BLE001
+        record("explorer menu registration", False, traceback.format_exc().splitlines()[-1])
+    finally:
+        registry.delete_verb(ext)
+
+    try:
+        received: list = []
+        # its own endpoint file: a real agent may be running and must not be hijacked
+        endpoint = work / "selftest.endpoint"
+        server = ipc.Server(lambda action, payload: received.append((action, payload.get("paths"))), endpoint)
+        try:
+            delivered = ipc.send("open", endpoint=endpoint, paths=["C:/x.png"])
+            for _ in range(40):
+                if received:
+                    break
+                time.sleep(0.05)
+        finally:
+            server.close()
+        record("hand-off between windows", delivered and received == [("open", ["C:/x.png"])])
+    except Exception:  # noqa: BLE001
+        record("hand-off between windows", False, traceback.format_exc().splitlines()[-1])
+
+    try:
+        from app.shell import explorer
+
+        record("explorer selection reader", isinstance(explorer.selected_paths(), list))
+    except Exception:  # noqa: BLE001
+        record("explorer selection reader", False, traceback.format_exc().splitlines()[-1])
+
+    try:
+        from app.ui import quick_window  # noqa: F401
+
+        record("quick window module", True)
+    except Exception:  # noqa: BLE001
+        record("quick window module", False, traceback.format_exc().splitlines()[-1])
 
 
 if __name__ == "__main__":

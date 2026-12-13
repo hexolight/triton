@@ -119,6 +119,50 @@ _TR: dict[str, str] = {
     "err_libreoffice_failed": "LibreOffice hatası:\n{detail}",
     "err_libreoffice_no_output": "LibreOffice çıktı dosyası oluşturmadı.",
     "err_unsupported_conversion": "{src} -> {dst} dönüşümü desteklenmiyor.",
+
+    # --- windows integration ------------------------------------------------
+    "nav_settings": "Ayarlar",
+    "settings_title": "Windows entegrasyonu",
+    "settings_intro": "Triton'u dosyaların yanına taşı: Explorer'da sağ tık menüsü ve "
+        "her yerde çalışan bir kısayol.",
+    "ctx_menu_label": "Triton ile dönüştür",
+    "ctx_menu_name": "Sağ tık menüsü",
+    "ctx_menu_desc": "Explorer'da bir dosyaya sağ tıkladığında «Triton ile dönüştür» çıkar. "
+        "Windows 11'de klasik menüde durur: sağ tık → Daha fazla seçenek göster (ya da Shift+sağ tık).",
+    "hotkey_name": "Hızlı pencere kısayolu",
+    "hotkey_desc": "Kısayola bastığında küçük Triton penceresi açılır. Explorer'da seçili "
+        "dosyalar varsa doğrudan içine düşer, yoksa pencereye sürükleyebilirsin.",
+    "hotkey_change": "Değiştir",
+    "hotkey_prompt": "Tuş kombinasyonuna bas",
+    "hotkey_cancel_hint": "vazgeçmek için Esc",
+    "hotkey_need_modifier": "Ctrl, Alt veya Shift ile birlikte bir tuşa bas.",
+    "hotkey_taken": "{combo} kaydedilemedi; başka bir uygulama kullanıyor olabilir.",
+    "startup_name": "Windows ile başlat",
+    "startup_desc": "Kısayolun her açılışta hazır olması için Triton saat alanında bekler. "
+        "Dönüştürme yapmadığı sürece neredeyse hiç kaynak kullanmaz.",
+    "agent_running": "Arka planda çalışıyor",
+    "agent_stopped": "Arka planda çalışmıyor",
+    "settings_windows_only": "Bu ayarlar yalnızca Windows'ta çalışır.",
+
+    # quick window
+    "quick_title": "Triton — hızlı dönüştür",
+    "quick_empty": "Dosyaları buraya bırak",
+    "quick_hint_hotkey": "ya da Explorer'da seç ve {combo}",
+    "quick_hint_plain": "ya da Explorer'da dosyaya sağ tıkla",
+    "quick_all_to": "Hepsi",
+    "quick_convert": "Dönüştür ({count})",
+    "quick_save": "Kaydet ({count})",
+    "quick_saved": "{count} dosya kaydedildi",
+    "quick_dest_source": "Dosyanın kendi klasörüne kaydedilir",
+    "quick_open_folder": "Klasörü aç",
+    "quick_open_main": "Tüm pencere",
+    "quick_failed": "{count} dosya dönüştürülemedi",
+    "quick_more_files": "+{count} dosya daha",
+
+    # tray
+    "tray_quick": "Hızlı pencere",
+    "tray_open_main": "Triton'u aç",
+    "tray_quit": "Çıkış",
 }
 
 _EN: dict[str, str] = {
@@ -220,6 +264,50 @@ _EN: dict[str, str] = {
     "err_libreoffice_failed": "LibreOffice error:\n{detail}",
     "err_libreoffice_no_output": "LibreOffice did not produce an output file.",
     "err_unsupported_conversion": "{src} -> {dst} conversion is not supported.",
+
+    # --- windows integration ------------------------------------------------
+    "nav_settings": "Settings",
+    "settings_title": "Windows integration",
+    "settings_intro": "Put Triton where your files are: a right-click entry in Explorer "
+        "and a shortcut that works anywhere.",
+    "ctx_menu_label": "Convert with Triton",
+    "ctx_menu_name": "Right-click menu",
+    "ctx_menu_desc": "Right-click a file in Explorer and you get \u201cConvert with Triton\u201d. "
+        "On Windows 11 it lives in the classic menu: right-click → Show more options (or Shift+right-click).",
+    "hotkey_name": "Quick window shortcut",
+    "hotkey_desc": "The shortcut opens a small Triton window. Files selected in Explorer drop "
+        "straight into it; otherwise drag them onto the window.",
+    "hotkey_change": "Change",
+    "hotkey_prompt": "Press a key combination",
+    "hotkey_cancel_hint": "Esc to cancel",
+    "hotkey_need_modifier": "Press a key together with Ctrl, Alt or Shift.",
+    "hotkey_taken": "Couldn't register {combo}; another app may be using it.",
+    "startup_name": "Start with Windows",
+    "startup_desc": "Triton waits in the notification area so the shortcut is ready after every "
+        "sign-in. It uses next to nothing until it converts something.",
+    "agent_running": "Running in the background",
+    "agent_stopped": "Not running in the background",
+    "settings_windows_only": "These settings only work on Windows.",
+
+    # quick window
+    "quick_title": "Triton — quick convert",
+    "quick_empty": "Drop files here",
+    "quick_hint_hotkey": "or select them in Explorer and press {combo}",
+    "quick_hint_plain": "or right-click a file in Explorer",
+    "quick_all_to": "All to",
+    "quick_convert": "Convert ({count})",
+    "quick_save": "Save ({count})",
+    "quick_saved": "Saved {count} files",
+    "quick_dest_source": "Saved next to the original file",
+    "quick_open_folder": "Open folder",
+    "quick_open_main": "Full window",
+    "quick_failed": "{count} files failed",
+    "quick_more_files": "+{count} more",
+
+    # tray
+    "tray_quick": "Quick window",
+    "tray_open_main": "Open Triton",
+    "tray_quit": "Quit",
 }
 
 _STRINGS = {"tr": _TR, "en": _EN}
