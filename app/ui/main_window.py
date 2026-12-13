@@ -293,11 +293,14 @@ class App(dnd.DndWindow):
 
         chips = ctk.CTkFrame(header, fg_color="transparent")
         chips.pack(side="right")
+        # labelled, not just an icon: this is where the Explorer menu and the
+        # hotkey are switched on, and an unlabelled icon hid that
         settings_btn = ctk.CTkButton(
-            chips, text="", image=icons.icon("sliders", theme.TEXT_MUTED, 17), width=38, height=30,
-            corner_radius=8, command=lambda: self._show_view("settings"), **_ghost(),
+            chips, text=t("nav_settings"), image=icons.icon("sliders", theme.TEXT_MUTED, 16),
+            compound="left", width=92, height=30, corner_radius=8, font=(theme.FONT_FAMILY, 12),
+            command=lambda: self._show_view("settings"), **_ghost(),
         )
-        settings_btn.pack(side="right", padx=(6, 0))
+        settings_btn.pack(side="right", padx=(8, 0))
         Tooltip(settings_btn, lambda: t("settings_title"))
         self.chip_lo = ctk.CTkButton(
             chips, text=t("engine_libreoffice_name"), image=icons.dot(theme.TEXT_MUTED), compound="left",
