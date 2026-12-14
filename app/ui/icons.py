@@ -46,6 +46,13 @@ _SHAPES: dict[str, list[list[tuple[float, float]]]] = {
     "check": [[(5, 12.5), (10, 17.5), (19, 7)]],
     "folder": [[(3.6, 18.6), (3.6, 6.4), (9.2, 6.4), (11.2, 9.1), (20.4, 9.1),
                 (20.4, 18.6), (3.6, 18.6)]],
+    # a field to drop into, marked at its corners: the save glyph already means
+    # "save this", and one mark cannot stand for two different things
+    "drop": [
+        [(4, 8.5), (4, 5), (7.5, 5)], [(16.5, 5), (20, 5), (20, 8.5)],
+        [(20, 15.5), (20, 19), (16.5, 19)], [(7.5, 19), (4, 19), (4, 15.5)],
+        [(12, 7.5), (12, 14.8)], [(8.8, 11.6), (12, 14.8), (15.2, 11.6)],
+    ],
     # two tracks with a handle each: settings, without borrowing a gear glyph
     "sliders": [
         [(4, 8.5), (20, 8.5)], _arc(15, 8.5, 2.7, 0, 360, 20),
@@ -102,7 +109,7 @@ def drop_hero(size: int = 62) -> ctk.CTkImage:
     draw = ImageDraw.Draw(img)
     unit = big / 24
     fill = _rgb(theme.CHAMPAGNE_DIM) + (255,)
-    for pts in _SHAPES["save"]:
+    for pts in _SHAPES["drop"]:
         _stroke(draw, pts, unit, 1.5 * unit, fill)
     img = img.resize((px, px), Image.LANCZOS)
     return ctk.CTkImage(light_image=img, dark_image=img, size=(size, size))

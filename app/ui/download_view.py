@@ -40,7 +40,7 @@ def _disabled_primary() -> dict:
 
 def _menu(master, values, width) -> ctk.CTkOptionMenu:
     return ctk.CTkOptionMenu(
-        master, values=values, width=width, height=36, corner_radius=8,
+        master, values=values, width=width, height=32, corner_radius=6,
         fg_color=theme.INK_HOVER, button_color=theme.INK_HOVER, button_hover_color=theme.INK_LINE,
         text_color=theme.TEXT, dropdown_fg_color=theme.INK_RAISED, dropdown_hover_color=theme.INK_HOVER,
         dropdown_text_color=theme.TEXT, font=(theme.FONT_FAMILY, 13), dropdown_font=(theme.FONT_FAMILY, 13),
@@ -112,19 +112,23 @@ class DownloadView(ctk.CTkFrame):
         Tooltip(self.out_btn, lambda: str(self.out_dir))
         self._sync_out_dir()
 
+        # an empty row that takes the slack, so the action sits at the foot of
+        # the screen instead of floating in the middle of it
+        self.grid_rowconfigure(7, weight=1)
+
         # action + progress
         bottom = ctk.CTkFrame(self, fg_color="transparent")
-        bottom.grid(row=7, column=0, sticky="ew", pady=(20, 0))
+        bottom.grid(row=8, column=0, sticky="sew", pady=(20, 0))
         bottom.grid_columnconfigure(0, weight=1)
         self.status_lbl = ctk.CTkLabel(bottom, text=t("dl_status_idle"), text_color=theme.TEXT_MUTED, anchor="w",
                                        justify="left", wraplength=560,
                                        font=(theme.FONT_FAMILY, theme.SIZE_LABEL))
         self.status_lbl.grid(row=0, column=0, sticky="w", padx=2)
-        self.open_btn = ctk.CTkButton(bottom, text=t("quick_open_folder"), width=130, height=42, corner_radius=8,
+        self.open_btn = ctk.CTkButton(bottom, text=t("quick_open_folder"), width=130, height=42, corner_radius=10,
                                       font=(theme.FONT_FAMILY, theme.SIZE_BODY), command=self._reveal,
                                       fg_color=theme.INK_RAISED, hover_color=theme.INK_HOVER,
                                       text_color=theme.TEXT, border_width=0)
-        self.dl_btn = ctk.CTkButton(bottom, text=t("dl_button"), width=180, height=42, corner_radius=8,
+        self.dl_btn = ctk.CTkButton(bottom, text=t("dl_button"), width=190, height=42, corner_radius=10,
                                     font=(theme.FONT_STRONG, theme.SIZE_BODY), command=self._start, **_primary())
         self.dl_btn.grid(row=0, column=2)
         motion.press(self.dl_btn)

@@ -39,7 +39,9 @@ def _switch(master, command) -> ctk.CTkSwitch:
 
 
 def _ghost() -> dict:
-    return dict(fg_color="transparent", hover_color=theme.INK_HOVER, text_color=theme.TEXT_MUTED,
+    # full-strength text: beside the champagne shortcut this button was reading
+    # as a caption rather than as something to click
+    return dict(fg_color="transparent", hover_color=theme.INK_HOVER, text_color=theme.TEXT,
                 text_color_disabled=theme.TEXT_MUTED, border_width=0)
 
 
@@ -87,12 +89,13 @@ class SettingsView(ctk.CTkFrame):
                                         command=self._begin_capture, **_ghost())
         self.change_btn.pack(side="left", padx=(14, 0))
 
-        startup_row, self.startup_switch = self._card(
-            4, t("startup_name"), t("startup_desc"), self._toggle_startup)
-        startup_row.show_body()
-        self.status_lbl = ctk.CTkLabel(startup_row.body, text="", text_color=theme.TEXT_MUTED, anchor="w",
+        _, self.startup_switch = self._card(4, t("startup_name"), t("startup_desc"), self._toggle_startup)
+
+        # stands on its own: it reports the background process, which both the
+        # shortcut and the startup switch depend on, not either one of them
+        self.status_lbl = ctk.CTkLabel(self, text="", text_color=theme.TEXT_MUTED, anchor="w",
                                        font=(theme.FONT_FAMILY, theme.SIZE_META))
-        self.status_lbl.pack(side="left", pady=(0, 2))
+        self.status_lbl.grid(row=5, column=0, sticky="w", padx=4, pady=(16, 0))
 
     # ------------------------------------------------------------ lifecycle
     def on_show(self) -> None:
