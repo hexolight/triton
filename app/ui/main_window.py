@@ -356,11 +356,15 @@ class App(dnd.DndWindow):
     def _show_view(self, name: str) -> None:
         if self._view == "settings" and name != "settings":
             self.settings_view.on_hide()  # stop polling the background agent
+        changed = self._view != name
         self._view = name
         view = {"engines": self.engines_view, "settings": self.settings_view,
                 "download": self.download_view}.get(name, self.main_view)
         view.tkraise()
-        motion.reveal(view)
+        if changed:
+            # adding files re-asserts the main view, and Escape is a keyboard
+            # action: neither is a screen change, and neither should animate
+            motion.reveal(view, exclude=(self.drop_zone,))
         if name == "settings":
             self.settings_view.on_show()
         elif name == "download":
@@ -450,6 +454,7 @@ class App(dnd.DndWindow):
             command=self._start_conversion,
         )
         self.primary_btn.grid(row=0, column=3)
+        motion.press(self.primary_btn)
 
         Tooltip(self.out_dir_btn, lambda: str(self.out_dir))
         self._sync_out_dir()
@@ -583,13 +588,23 @@ class App(dnd.DndWindow):
         job.removed = True
         self._row_by_job.pop(id(job), None)
         self._paths.discard(str(job.src))
-        row.destroy()
         self.rows.remove(row)
         self.jobs.remove(job)
-        self._relayout_rows()
-        self._materialize_next()  # a hidden job may now fit
+
+        # the line is struck out before the list closes over it, so the rest of
+        # the rows do not appear to jump for no reason
+        def gone() -> None:
+            row.destroy()
+            self._relayout_rows()
+            self._materialize_next()  # a hidden job may now fit
+            self._refresh_ui_state()
+
+        def strike(t: float) -> None:
+            row.name_lbl.configure(text_color=motion.mix(theme.TEXT, theme.INK, t))
+            row.meta_lbl.configure(text_color=motion.mix(theme.TEXT_MUTED, theme.INK, t))
+
         self._note = ""
-        self._refresh_ui_state()
+        motion.tween(row, motion.FEEDBACK, strike, key="strike", done=gone)
 
     def _clear_all(self) -> None:
         if self._materialize_job is not None:

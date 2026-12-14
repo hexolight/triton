@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import ctypes
 import sys
+import time
 import tkinter as tk
 
 from app.ui import theme
@@ -19,12 +20,17 @@ FRAME_MS = 16  # one tick per display frame at 60 Hz
 # Durations, by how much consequence the change carries.
 FEEDBACK = 110   # a control acknowledging a click or a hover
 STATE = 190      # a routine state change
-TRANSITION = 320  # a view or layout change
 AUTHORED = 620   # the one sequence that is allowed to be noticed
 
 
-def ease_out_cubic(t: float) -> float:
-    return 1 - (1 - t) ** 3
+def ease_out(t: float) -> float:
+    """cubic-bezier(0.23, 1, 0.32, 1): the UI ease-out.
+
+    Covers most of the distance immediately, so a control answers the moment
+    it is touched. Tk has no bezier timing, so this is the curve sampled
+    directly -- the built-in cubic is noticeably too weak for deliberate motion.
+    """
+    return 1 - (1 - t) ** 3.6
 
 
 def ease_out_expo(t: float) -> float:
@@ -36,21 +42,34 @@ def ease_in_out(t: float) -> float:
     return 4 * t * t * t if t < 0.5 else 1 - (-2 * t + 2) ** 3 / 2
 
 
+_reduced: tuple[float, bool] | None = None
+_REDUCED_TTL = 2.0
+
+
 def reduced_motion() -> bool:
     """Windows' own animation switch (Settings → Accessibility → Visual effects).
 
     The desktop equivalent of prefers-reduced-motion: when the user has turned
     animations off system-wide, tweens jump straight to their final value and
     the meaning still lands, because nothing is conveyed by movement alone.
+
+    Cached for a couple of seconds: this is read at the start of every tween,
+    and a settings round-trip per hover is not worth paying for.
     """
+    global _reduced
     if sys.platform != "win32":
         return False
+    now = time.monotonic()
+    if _reduced is not None and now - _reduced[0] < _REDUCED_TTL:
+        return _reduced[1]
     try:
         enabled = ctypes.c_int()
         ok = ctypes.windll.user32.SystemParametersInfoW(0x1042, 0, ctypes.byref(enabled), 0)
-        return bool(ok) and not enabled.value
+        value = bool(ok) and not enabled.value
     except Exception:  # noqa: BLE001 - motion must never be the thing that breaks
-        return False
+        value = False
+    _reduced = (now, value)
+    return value
 
 
 def _rgb(colour: str) -> tuple[int, int, int]:
@@ -72,7 +91,7 @@ class Tween:
 
     _running: dict[tuple[int, str], "Tween"] = {}
 
-    def __init__(self, widget, duration: int, step, *, key: str = "", ease=ease_out_cubic, done=None):
+    def __init__(self, widget, duration: int, step, *, key: str = "", ease=ease_out, done=None):
         self._widget = widget
         self._duration = max(1, duration)
         self._step = step
@@ -134,21 +153,28 @@ class Tween:
             self.cancel()
 
 
-def tween(widget, duration: int, step, *, key: str = "", ease=ease_out_cubic, done=None) -> Tween:
+def tween(widget, duration: int, step, *, key: str = "", ease=ease_out, done=None) -> Tween:
     return Tween(widget, duration, step, key=key, ease=ease, done=done).start()
 
 
-def fade(widget, option: str, start: str, end: str, duration: int = STATE, *, ease=ease_out_cubic) -> Tween:
-    """Tween one colour option of a CustomTkinter widget."""
+def fade(widget, option: str, start: str, end: str, duration: int = STATE, *, ease=ease_out) -> Tween:
+    """Tween one colour option of a CustomTkinter widget.
+
+    The start is read off the widget rather than taken on trust: a drag that
+    leaves while the highlight is still arriving has to turn around from the
+    colour on screen, not jump to the end first and fade back from there.
+    """
+    current = _colour_of(widget, option) or start
+
     def step(t: float) -> None:
-        widget.configure(**{option: mix(start, end, t)})
+        widget.configure(**{option: mix(current, end, t)})
 
     return tween(widget, duration, step, key=option, ease=ease)
 
 
-def _text_colour(widget) -> str | None:
+def _colour_of(widget, option: str = "text_color") -> str | None:
     try:
-        value = widget.cget("text_color")
+        value = widget.cget(option)
     except Exception:  # noqa: BLE001 - not every widget carries one
         return None
     if isinstance(value, (list, tuple)):  # CustomTkinter keeps (light, dark)
@@ -156,13 +182,15 @@ def _text_colour(widget) -> str | None:
     return value if isinstance(value, str) and value.startswith("#") else None
 
 
-def reveal(container, duration: int = FEEDBACK, *, floor: float = 0.72) -> None:
+def reveal(container, duration: int = FEEDBACK, *, floor: float = 0.72, exclude=()) -> None:
     """Settle a screen's text in from the ink behind it.
 
     Short, and it starts from legible rather than from nothing: switching
     screens in a tool should read as the content arriving, not as a load.
     Only labels: a button's colour says what state it is in, and that belongs
-    to the code that owns the state, not to a transition.
+    to the code that owns the state, not to a transition. `exclude` keeps a
+    scrolling list out of it -- a screen's chrome is a handful of labels, but a
+    file list is hundreds, and re-colouring all of them every frame stutters.
     """
     import customtkinter as ctk
 
@@ -170,8 +198,10 @@ def reveal(container, duration: int = FEEDBACK, *, floor: float = 0.72) -> None:
 
     def walk(widget) -> None:
         for child in widget.winfo_children():
+            if child in exclude:
+                continue
             if isinstance(child, ctk.CTkLabel):
-                colour = _text_colour(child)
+                colour = _colour_of(child)
                 if colour:
                     targets.append((child, colour))
             walk(child)
@@ -184,4 +214,43 @@ def reveal(container, duration: int = FEEDBACK, *, floor: float = 0.72) -> None:
         for widget, colour in targets:
             widget.configure(text_color=mix(mix(colour, theme.INK, floor), colour, t))
 
-    tween(container, duration, step, key="reveal", ease=ease_out_cubic)
+    tween(container, duration, step, key="reveal", ease=ease_out)
+
+
+def press(button, depth: float = 0.2, duration: int = FEEDBACK) -> None:
+    """Acknowledge a press on a button, and release it gently.
+
+    Asymmetric on purpose: the press lands instantly because that is the moment
+    the user is waiting on, and the colour eases back on release. Both the rest
+    and hover colours move, since CustomTkinter paints the hovered button with
+    the hover colour and the pointer is always on the button when it is pressed.
+    """
+    held: dict[str, str] = {}
+
+    def down(_event=None) -> None:
+        if str(button.cget("state")) == "disabled":
+            return
+        held.clear()
+        for option in ("fg_color", "hover_color"):
+            colour = _colour_of(button, option)
+            if colour:
+                held[option] = colour
+        if held:
+            button.configure(**{k: mix(v, theme.INK, depth) for k, v in held.items()})
+
+    def up(_event=None) -> None:
+        if not held:
+            return
+        start = {k: _colour_of(button, k) or v for k, v in held.items()}
+
+        def step(t: float) -> None:
+            button.configure(**{k: mix(start[k], v, t) for k, v in held.items()})
+
+        tween(button, duration, step, key="press")
+
+    # a CustomTkinter button is a frame around a canvas and a label, and the
+    # click lands on those; Tk does not pass it up to the parent widget
+    for target in (button, getattr(button, "_canvas", None), getattr(button, "_text_label", None)):
+        if target is not None:
+            target.bind("<ButtonPress-1>", down, add="+")
+            target.bind("<ButtonRelease-1>", up, add="+")

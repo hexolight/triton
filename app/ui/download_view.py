@@ -17,7 +17,7 @@ import customtkinter as ctk
 
 from app.core import video_download
 from app.i18n import t
-from app.ui import icons, theme, views
+from app.ui import icons, motion, theme, views
 from app.ui.tooltip import Tooltip
 
 URL_PREFIXES = ("http://", "https://")
@@ -127,6 +127,7 @@ class DownloadView(ctk.CTkFrame):
         self.dl_btn = ctk.CTkButton(bottom, text=t("dl_button"), width=180, height=42, corner_radius=8,
                                     font=(theme.FONT_STRONG, theme.SIZE_BODY), command=self._start, **_primary())
         self.dl_btn.grid(row=0, column=2)
+        motion.press(self.dl_btn)
         self.progress = ctk.CTkProgressBar(bottom, height=3, progress_color=theme.CHAMPAGNE, fg_color=theme.RULE)
         self.progress.set(0)
 

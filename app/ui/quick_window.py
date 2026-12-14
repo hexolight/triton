@@ -226,6 +226,7 @@ class QuickWindow(dnd.DndWindow):
         self.primary_btn = ctk.CTkButton(footer, text="", height=40, corner_radius=10,
                                          font=(theme.FONT_STRONG, 13), command=self._primary_action)
         self.primary_btn.grid(row=1, column=0, sticky="ew", pady=(8, 0))
+        motion.press(self.primary_btn)
         self.note_lbl = ctk.CTkLabel(footer, text="", text_color=theme.TEXT_MUTED,
                                      font=(theme.FONT_FAMILY, 10))
         self.note_lbl.grid(row=2, column=0, pady=(6, 0))
