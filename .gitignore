@@ -11,3 +11,10 @@ web/node_modules/
 web/dist/
 web/.vercel/
 web/public/__fx/
+
+# a separate standalone downloader and some logo drafts that live in this
+# folder but are not part of Triton
+video_indirici.py
+Baslat.bat
+VideoIndirici.exe
+logo/

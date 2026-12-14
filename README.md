@@ -9,6 +9,17 @@
 Bilgisayarda yerel çalışan, çok formatlu dosya dönüştürücü. İnternete dosya
 göndermez — tüm dönüşümler kendi makinenizde yapılır.
 
+### Arayüz
+
+Uygulama açıldığında iki şey sorar: **dosya dönüştür** ya da **video indir**.
+Dosyaları pencereye bırakırsan soruyu atlayıp doğrudan dönüştürme listesine düşer.
+
+Tasarım tek renktir — siyah, gri ve beyaz. Hem koyu hem açık zemin vardır,
+**Ayarlar → Görünüm**'den değişir ve seçim hatırlanır. Başlıklar uygulamayla
+birlikte gelen Space Grotesk ile dizilir (SIL Open Font License 1.1, bkz.
+[`assets/fonts/OFL.txt`](assets/fonts/OFL.txt)); font sisteme kurulmaz, yalnızca
+uygulama çalışırken yüklenir.
+
 ### Web sürümü
 
 Aynı arayüzün tarayıcıda çalışan hâli: **[triton-converter.vercel.app](https://triton-converter.vercel.app)**.
@@ -18,7 +29,7 @@ taşır; video/ses için FFmpeg (≈30 MB) ilk kullanımda indirilir, masaüstü
 
 ### Windows entegrasyonu
 
-Sağ üstteki ayar simgesinden iki kısayol açılabilir:
+Sağ üstteki **Ayarlar** düğmesinden iki kısayol açılabilir:
 
 - **Sağ tık menüsü:** Explorer'da bir dosyaya sağ tıklayınca «Triton ile dönüştür»
   çıkar. Windows 11'de klasik menüdedir: sağ tık → Daha fazla seçenek göster
@@ -34,7 +45,7 @@ izni gerekmez ve anahtar aynı ekrandan kapatılınca geri silinir.
 
 ### Video indirme
 
-Üstteki **Video indir** düğmesi YouTube, Instagram, TikTok ve yt-dlp'nin desteklediği
+Açılıştaki **Video indir** kutusu YouTube, Instagram, TikTok ve yt-dlp'nin desteklediği
 diğer sitelerden linkle indirme ekranını açar: link yapıştır, kaliteyi seç (en iyi, 4K'ya
 kadar, ya da sadece MP3), indir. Görüntü ve ses Triton'un kendi FFmpeg'i ile tek MP4'te
 birleştirilir; FFmpeg yoksa ilk indirmede otomatik iner. Üyelere özel ya da giriş isteyen
@@ -58,9 +69,10 @@ run.bat
 
 ### Dönüştürme motorları
 
-- **Video/ses (FFmpeg):** Başlıktaki FFmpeg göstergesinden açılan ekranda
-  "İndir" ile otomatik iner; sisteme kurulmaz, yalnızca uygulamanın kendi
-  klasörüne iner.
+Motorların durumu ve kurulumu **Ayarlar → Motorlar** altındadır.
+
+- **Video/ses (FFmpeg):** "İndir" ile otomatik iner; sisteme kurulmaz, yalnızca
+  uygulamanın kendi klasörüne iner.
 - **Belgeler (dahili motor):** docx, xlsx/xls/csv, pptx, odt ve txt dosyalarını
   PDF'e çevirir (ayrıca xlsx ↔ csv, xls → xlsx, txt ↔ docx). Küçük Python
   kütüphaneleriyle HTML'e çevirip sistemdeki Edge veya Chrome ile PDF'e basar;
@@ -95,10 +107,11 @@ Arayüz Türkçe ve İngilizce olarak mevcut (`app/i18n.py`). Geliştirirken
 .venv\Scripts\python build.py --lang en  # İngilizce: dist\Triton-EN.exe
 ```
 
-Her biri tek dosya halinde oluşur (~100 MB, opencv/numpy/PyMuPDF gibi
-bağımlılıklar dahil). `Triton.spec` dosyası derleme ayarlarını tutar;
-`assets/` klasörü ve gerekli özel paketler (`customtkinter`, `tkinterdnd2`,
-`pymupdf`) otomatik olarak pakete dahil edilir.
+Her biri tek dosya halinde oluşur (~51 MB; PyMuPDF, yt-dlp ve belge
+kütüphaneleri dahil). `Triton.spec` dosyası derleme ayarlarını tutar; `assets/`
+klasörü (yazı tipi ve simgeler dahil) ve gerekli özel paketler
+(`customtkinter`, `tkinterdnd2`, `pymupdf`, `comtypes`) otomatik olarak pakete
+girer.
 
 ### Lisans
 
@@ -114,6 +127,17 @@ kullanılabilir. Ayrıntılar için [LICENSE](LICENSE) dosyasına bakın.
 A local, multi-format file converter for your computer. It never sends
 files anywhere — every conversion runs on your own machine.
 
+### The interface
+
+Opening the app asks one thing: **convert a file** or **download a video**.
+Dropping files on the window skips the question and goes straight to the list.
+
+The design has no colour in it — black, grey and white. Both a dark and a light
+ground ship; switch them under **Settings → Appearance**, and the choice is
+remembered. Headings are set in Space Grotesk, which ships with the app (SIL Open
+Font License 1.1, see [`assets/fonts/OFL.txt`](assets/fonts/OFL.txt)); the font is
+never installed, only loaded while the app runs.
+
 ### Web version
 
 The same interface in the browser: **[triton-converter.vercel.app](https://triton-converter.vercel.app)**.
@@ -123,7 +147,7 @@ video/audio use FFmpeg (≈30 MB) downloaded on first use, which is slower than 
 
 ### Windows integration
 
-Two shortcuts can be switched on from the settings icon at the top right:
+Two shortcuts can be switched on from the **Settings** button at the top right:
 
 - **Right-click menu:** right-click a file in Explorer and you get
   “Convert with Triton”. On Windows 11 it lives in the classic menu:
@@ -139,7 +163,7 @@ administrator rights, and are removed again when the switch is turned off.
 
 ### Video download
 
-The **Download video** button at the top opens a screen for downloading by link from
+The **Download video** field on the landing screen opens a screen for downloading by link from
 YouTube, Instagram, TikTok and the other sites yt-dlp supports: paste a link, pick a
 quality (best, up to 4K, or MP3 only), download. Video and audio are merged into one MP4
 with Triton's own FFmpeg, which is downloaded on first use if it's missing. For
@@ -163,9 +187,10 @@ On first launch it creates a virtual environment and installs dependencies autom
 
 ### Conversion engines
 
+Engine status and installation live under **Settings → Engines**.
+
 - **Video/audio (FFmpeg):** Downloaded automatically with the "Download"
-  button on the engines screen (open it from the FFmpeg indicator in the
-  header) — into the app's own folder only, never installed system-wide.
+  button — into the app's own folder only, never installed system-wide.
 - **Documents (built-in engine):** Converts docx, xlsx/xls/csv, pptx, odt and
   txt to PDF (plus xlsx ↔ csv, xls → xlsx, txt ↔ docx). Small Python libraries
   turn the file into HTML and the Edge or Chrome already on your system prints
@@ -201,10 +226,11 @@ variable.
 .venv\Scripts\python build.py --lang en  # English: dist\Triton-EN.exe
 ```
 
-Each build is a single file (~100 MB, includes dependencies like
-opencv/numpy/PyMuPDF). `Triton.spec` holds the build configuration; the
-`assets/` folder and the packages that need explicit collection
-(`customtkinter`, `tkinterdnd2`, `pymupdf`) are bundled in automatically.
+Each build is a single file (~51 MB; includes PyMuPDF, yt-dlp and the document
+libraries). `Triton.spec` holds the build configuration; the `assets/` folder
+(font and icons included) and the packages that need explicit collection
+(`customtkinter`, `tkinterdnd2`, `pymupdf`, `comtypes`) are bundled in
+automatically.
 
 ### License
 
