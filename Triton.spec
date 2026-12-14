@@ -17,6 +17,9 @@ datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 # imported lazily, so PyInstaller cannot see them from the import graph alone
 tmp_ret = collect_all('comtypes')
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
+# the video downloader: yt-dlp loads its site extractors lazily, so they are invisible to the import graph
+from PyInstaller.utils.hooks import collect_submodules
+hiddenimports += collect_submodules('yt_dlp')
 # the built-in document engine: these ship template/data files that only matter at runtime
 for pkg in ('pptx', 'docx', 'openpyxl', 'odf', 'mammoth'):
     tmp_ret = collect_all(pkg)

@@ -12,7 +12,8 @@ from functools import lru_cache
 import customtkinter as ctk
 from PIL import Image, ImageDraw
 
-from app.ui import theme
+from app.ui import fonts, theme
+from app.utils.paths import assets_dir
 
 _SS = 4          # supersampling factor
 _STROKE = 2.2    # in 24-unit grid space
@@ -42,6 +43,25 @@ _SHAPES: dict[str, list[list[tuple[float, float]]]] = {
     ],
     "alert": [_arc(12, 12, 9, 0, 360, 36), [(12, 7.5), (12, 13)], [(12, 16.6), (12, 16.7)]],
     "check": [[(5, 12.5), (10, 17.5), (19, 7)]],
+    "folder": [[(3.6, 18.6), (3.6, 6.4), (9.2, 6.4), (11.2, 9.1), (20.4, 9.1),
+                (20.4, 18.6), (3.6, 18.6)]],
+    # the two things the app does, drawn on the same grid as everything else:
+    # one format becoming another, and a frame with something playing in it
+    "convert": [
+        [(3.5, 9), (20.5, 9)], [(16.2, 5.2), (20.5, 9), (16.2, 12.8)],
+        [(20.5, 15), (3.5, 15)], [(7.8, 11.2), (3.5, 15), (7.8, 18.8)],
+    ],
+    "video": [
+        [(3.6, 5.4), (20.4, 5.4), (20.4, 18.6), (3.6, 18.6), (3.6, 5.4)],
+        [(10.2, 9.3), (15.6, 12), (10.2, 14.7), (10.2, 9.3)],
+    ],
+    # a field to drop into, marked at its corners: the save glyph already means
+    # "save this", and one mark cannot stand for two different things
+    "drop": [
+        [(4, 8.5), (4, 5), (7.5, 5)], [(16.5, 5), (20, 5), (20, 8.5)],
+        [(20, 15.5), (20, 19), (16.5, 19)], [(7.5, 19), (4, 19), (4, 15.5)],
+        [(12, 7.5), (12, 14.8)], [(8.8, 11.6), (12, 14.8), (15.2, 11.6)],
+    ],
     # two tracks with a handle each: settings, without borrowing a gear glyph
     "sliders": [
         [(4, 8.5), (20, 8.5)], _arc(15, 8.5, 2.7, 0, 360, 20),
@@ -69,37 +89,154 @@ def _render(name: str, colour: str, px: int) -> Image.Image:
     return img.resize((px, px), Image.LANCZOS)
 
 
-@lru_cache(maxsize=None)
-def icon(name: str, colour: str, size: int = 16) -> ctk.CTkImage:
-    img = _render(name, colour, size * 2)  # 2x for high-DPI
-    return ctk.CTkImage(light_image=img, dark_image=img, size=(size, size))
+def _pair(token) -> tuple[str, str]:
+    """A design token is a (light, dark) pair; a bare colour is both."""
+    return (token, token) if isinstance(token, str) else (token[0], token[1])
 
 
 @lru_cache(maxsize=None)
-def dot(colour: str, size: int = 10) -> ctk.CTkImage:
-    px = size * 2
+def icon(name: str, token, size: int = 16) -> ctk.CTkImage:
+    """Drawn once per theme, so switching themes needs no re-render."""
+    light, dark = _pair(token)
+    return ctk.CTkImage(light_image=_render(name, light, size * 2),  # 2x for high-DPI
+                        dark_image=_render(name, dark, size * 2), size=(size, size))
+
+
+def _disc(colour: str, px: int) -> Image.Image:
     big = px * _SS
     img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     ImageDraw.Draw(img).ellipse([0, 0, big - 1, big - 1], fill=_rgb(colour) + (255,))
-    img = img.resize((px, px), Image.LANCZOS)
-    return ctk.CTkImage(light_image=img, dark_image=img, size=(size, size))
+    return img.resize((px, px), Image.LANCZOS)
 
 
 @lru_cache(maxsize=None)
-def drop_hero(size: int = 72) -> ctk.CTkImage:
-    """Empty-state icon: a tinted disc with an arrow dropping into a tray."""
+def dot(token, size: int = 8) -> ctk.CTkImage:
+    light, dark = _pair(token)
+    return ctk.CTkImage(light_image=_disc(light, size * 2), dark_image=_disc(dark, size * 2),
+                        size=(size, size))
+
+
+def _hero(colour: str, size: int) -> Image.Image:
+    """The empty state, drawn in line rather than filled.
+
+    A disc behind the glyph is a button shape where there is no button; the
+    stroke on its own keeps the surface unbroken.
+    """
     px = size * 2
     big = px * _SS
     img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    draw.ellipse([0, 0, big - 1, big - 1], fill=_rgb(theme.EMERALD_SOFT) + (255,))
-    fill = _rgb(theme.CHAMPAGNE) + (255,)
-    # the "save" glyph, scaled to sit inside the disc with room around it
-    inner = big * 0.56
-    offset = (big - inner) / 2
-    unit = inner / 24
-    for pts in _SHAPES["save"]:
-        shifted = [(x + offset / unit, y + offset / unit) for x, y in pts]
-        _stroke(draw, shifted, unit, 2.3 * unit, fill)
-    img = img.resize((px, px), Image.LANCZOS)
-    return ctk.CTkImage(light_image=img, dark_image=img, size=(size, size))
+    unit = big / 24
+    fill = _rgb(colour) + (255,)
+    for pts in _SHAPES["drop"]:
+        _stroke(draw, pts, unit, 1.4 * unit, fill)
+    return img.resize((px, px), Image.LANCZOS)
+
+
+@lru_cache(maxsize=None)
+def drop_hero(size: int = 56) -> ctk.CTkImage:
+    light, dark = _pair(theme.MARK)
+    return ctk.CTkImage(light_image=_hero(light, size), dark_image=_hero(dark, size), size=(size, size))
+
+
+
+
+
+def _display_font(px: int, weight: str = "Medium"):
+    """The bundled face at a chosen weight, or nothing if it is missing."""
+    from PIL import ImageFont
+
+    path = fonts.file()
+    if not path.exists():
+        return None
+    try:
+        face = ImageFont.truetype(str(path), px)
+        face.set_variation_by_name(weight)
+        return face
+    except OSError:
+        return None
+
+
+def _set_text(text: str, colour: str, size: int, weight: str, tracking: float):
+    """Draw a line of display type letter by letter, so the spacing is ours."""
+    font = _display_font(size * _SS, weight)
+    if font is None:
+        return None
+    gap = size * _SS * tracking
+    widths = [font.getbbox(ch)[2] - font.getbbox(ch)[0] if ch != " " else font.getlength(" ")
+              for ch in text]
+    ascent, descent = font.getmetrics()
+    width = round(sum(widths) + gap * max(0, len(text) - 1)) + 4 * _SS
+    img = Image.new("RGBA", (max(width, 1), ascent + descent), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    x = float(2 * _SS)
+    for ch, advance in zip(text, widths):
+        if ch != " ":
+            draw.text((x - font.getbbox(ch)[0], 0), ch, font=font, fill=_rgb(colour) + (255,))
+        x += advance + gap
+    return img
+
+
+@lru_cache(maxsize=None)
+def lettering(text: str, token, size: int = 18, weight: str = "Medium",
+              tracking: float = 0.0) -> ctk.CTkImage | None:
+    """Display type as an image.
+
+    Tk has no letter-spacing and no variable-font axes, and this world is built
+    on both. Headings are therefore drawn rather than set in a label; body text
+    stays in real labels, where it can be measured, wrapped and read.
+    Returns None without the bundled face, and the caller falls back to a label.
+    """
+    light, dark = _pair(token)
+    a = _set_text(text, light, size, weight, tracking)
+    b = _set_text(text, dark, size, weight, tracking)
+    if a is None or b is None:
+        return None
+    # trim the sides to the ink, but keep the full ascent and descent: cropping
+    # vertically would sit a line with a descender on a different baseline from
+    # one without, and two headings side by side would not line up
+    ink = a.getbbox()
+    box = (ink[0], 0, ink[2], a.height) if ink else (0, 0, a.width, a.height)
+    a, b = a.crop(box), b.crop(box)
+    final = (max(1, round(a.width / _SS)), max(1, round(a.height / _SS)))
+    return ctk.CTkImage(light_image=a.resize(final, Image.LANCZOS),
+                        dark_image=b.resize(final, Image.LANCZOS), size=final)
+
+
+def wordmark(text: str, token, size: int = 18, tracking: float = 0.2) -> ctk.CTkImage | None:
+    """The product name: upper case, widely spaced, the plate on the machine."""
+    return lettering(text.upper(), token, size, "Medium", tracking)
+
+
+def _bolt(colour: str, size: int) -> Image.Image | None:
+    """The logo's own bolt, taken out of the artwork and re-inked.
+
+    The mark stays the one the product already had; only its colour joins this
+    world, because the world has no colour in it.
+    """
+    source = assets_dir() / "logo.png"
+    if not source.exists():
+        return None
+    big = size * _SS
+    art = Image.open(source).convert("RGBA").resize((big, big), Image.LANCZOS)
+    pixels = art.load()
+    mask = Image.new("L", (big, big), 0)
+    mask_px = mask.load()
+    for y in range(big):
+        for x in range(big):
+            r, g, b, alpha = pixels[x, y]
+            # the bolt is the light shape inside the tile
+            value = (r + g + b) / 3
+            mask_px[x, y] = int(alpha * max(0.0, min(1.0, (value - 120) / 90)))
+    out = Image.new("RGBA", (big, big), _rgb(colour) + (0,))
+    out.putalpha(mask)
+    return out.resize((size, size), Image.LANCZOS)
+
+
+@lru_cache(maxsize=None)
+def logo_mark(token, size: int = 26) -> ctk.CTkImage | None:
+    light, dark = _pair(token)
+    a, b = _bolt(light, size * 2), _bolt(dark, size * 2)
+    if a is None or b is None:
+        return None
+    return ctk.CTkImage(light_image=a, dark_image=b, size=(size, size))
