@@ -106,12 +106,42 @@ def run(folder: str) -> int:
     except Exception:  # noqa: BLE001
         record("pdf -> docx / png", False, traceback.format_exc().splitlines()[-1])
 
+    _check_video_download(record, work)
+
     if sys.platform == "win32":
         _check_shell_integration(record, work)
 
     lines.append(f"DONE failed={failed}")
     report.write_text("\n".join(lines), encoding="utf-8")
     return 1 if failed else 0
+
+
+def _check_video_download(record, work: Path) -> None:
+    """yt-dlp loads its site extractors lazily, so a bundle can ship without
+    them and still start. Offline by default; set TRITON_SELFTEST_URL to a
+    video link to also run a real download through Triton's FFmpeg."""
+    import os
+
+    try:
+        from yt_dlp.extractor import gen_extractor_classes
+
+        names = {ie.ie_key() for ie in gen_extractor_classes()}
+        missing = [n for n in ("Youtube", "Instagram", "TikTok") if n not in names]
+        record("yt-dlp extractors", not missing, f"missing: {missing}" if missing else f"({len(names)})")
+    except Exception:  # noqa: BLE001
+        record("yt-dlp extractors", False, traceback.format_exc().splitlines()[-1])
+
+    url = os.environ.get("TRITON_SELFTEST_URL")
+    if not url:
+        return
+    try:
+        from app.core import video_download
+
+        res = video_download.download(url, work / "video", video_download.QUALITIES[6][1])
+        ok = bool(res.path and res.path.exists() and res.path.stat().st_size > 0)
+        record("video download (yt-dlp + FFmpeg)", ok, res.path.name if res.path else "no file")
+    except Exception:  # noqa: BLE001
+        record("video download (yt-dlp + FFmpeg)", False, traceback.format_exc().splitlines()[-1])
 
 
 def _check_shell_integration(record, work: Path) -> None:

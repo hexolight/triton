@@ -21,6 +21,7 @@ from app.ui import theme, icons, dnd
 from app.ui.textfit import fit_text
 from app.ui.tooltip import Tooltip
 from app.ui.settings_view import SettingsView
+from app.ui.download_view import DownloadView
 from app.i18n import t, tn, LANG
 
 ctk.set_appearance_mode("dark")
@@ -302,6 +303,13 @@ class App(dnd.DndWindow):
         )
         settings_btn.pack(side="right", padx=(8, 0))
         Tooltip(settings_btn, lambda: t("settings_title"))
+        download_btn = ctk.CTkButton(
+            chips, text=t("nav_download"), image=icons.icon("save", theme.TEXT_MUTED, 16),
+            compound="left", width=110, height=30, corner_radius=8, font=(theme.FONT_FAMILY, 12),
+            command=lambda: self._show_view("download"), **_ghost(),
+        )
+        download_btn.pack(side="right", padx=(8, 0))
+        Tooltip(download_btn, lambda: t("dl_title"))
         self.chip_lo = ctk.CTkButton(
             chips, text=t("engine_libreoffice_name"), image=icons.dot(theme.TEXT_MUTED), compound="left",
             width=112, height=30, corner_radius=8, font=(theme.FONT_FAMILY, 12),
@@ -323,7 +331,9 @@ class App(dnd.DndWindow):
         self.main_view = ctk.CTkFrame(body, fg_color="transparent")
         self.engines_view = ctk.CTkFrame(body, fg_color="transparent")
         self.settings_view = SettingsView(body, lambda: self._show_view("main"))
-        for view in (self.main_view, self.engines_view, self.settings_view):
+        self.download_view = DownloadView(body, lambda: self._show_view("main"),
+                                          on_engine_change=lambda: self._refresh_engine_status())
+        for view in (self.main_view, self.engines_view, self.settings_view, self.download_view):
             view.grid(row=0, column=0, sticky="nsew")
 
         self._build_main(self.main_view)
@@ -334,9 +344,12 @@ class App(dnd.DndWindow):
         if self._view == "settings" and name != "settings":
             self.settings_view.on_hide()  # stop polling the background agent
         self._view = name
-        {"engines": self.engines_view, "settings": self.settings_view}.get(name, self.main_view).tkraise()
+        {"engines": self.engines_view, "settings": self.settings_view,
+         "download": self.download_view}.get(name, self.main_view).tkraise()
         if name == "settings":
             self.settings_view.on_show()
+        elif name == "download":
+            self.download_view.on_show()
 
     # ------------------------------------------------------------- main view
     def _build_main(self, mv) -> None:

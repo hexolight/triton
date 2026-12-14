@@ -122,6 +122,45 @@ _TR: dict[str, str] = {
 
     # --- windows integration ------------------------------------------------
     "nav_settings": "Ayarlar",
+    "nav_download": "Video indir",
+
+    # video download
+    "dl_title": "Video indir",
+    "dl_intro": "YouTube, Instagram, TikTok ve daha birçok siteden linki yapıştırıp istediğin "
+        "kalitede indir. Görüntü ve ses Triton'un FFmpeg'i ile tek MP4'te birleştirilir.",
+    "dl_link_label": "Link",
+    "dl_link_placeholder": "https://…",
+    "dl_paste": "Yapıştır",
+    "dl_quality_label": "Kalite",
+    "dl_quality_best": "En iyi kalite",
+    "dl_quality_2160": "4K (2160p)",
+    "dl_quality_1440": "1440p",
+    "dl_quality_1080": "1080p",
+    "dl_quality_720": "720p",
+    "dl_quality_480": "480p",
+    "dl_quality_360": "360p",
+    "dl_quality_audio": "Sadece ses (MP3)",
+    "dl_cookies_label": "Tarayıcı oturumu",
+    "dl_cookies_none": "Kullanma",
+    "dl_cookies_hint": "Üyelere özel, gizli ya da giriş isteyen videolar için oturum açık olduğun "
+        "tarayıcıyı seç. Triton yalnızca hesabının zaten izleyebildiği videoları indirebilir.",
+    "dl_button": "İndir",
+    "dl_button_busy": "İndiriliyor…",
+    "dl_status_idle": "Linki yapıştır ve İndir'e bas.",
+    "dl_status_fetching": "Video bilgileri alınıyor…",
+    "dl_status_downloading": "İndiriliyor %{pct}  ·  {speed}  ·  kalan {eta}",
+    "dl_status_merging": "Görüntü ve ses birleştiriliyor…",
+    "dl_status_done": "İndirildi: {title}",
+    "dl_status_failed": "İndirme başarısız oldu.",
+    "dl_err_title": "İndirme başarısız",
+    "dl_err_no_link": "Lütfen geçerli bir video linki yapıştır.",
+    "dl_err_members": "Bu video kanal üyelerine özel. Üye olduğun hesapla tarayıcıda oturum açıp "
+        "«Tarayıcı oturumu»ndan o tarayıcıyı seç.",
+    "dl_err_cookies": "Tarayıcı oturumu okunamadı. Seçtiğin tarayıcıyı tamamen kapatıp tekrar dene "
+        "ya da başka bir tarayıcı seç.",
+    "dl_err_login": "Bu içerik giriş istiyor. Oturum açık olduğun tarayıcıyı «Tarayıcı oturumu»ndan seç.",
+    "dl_err_unsupported": "Bu link desteklenmiyor. Videonun kendi sayfasının linkini yapıştırdığından emin ol.",
+    "dl_err_network": "Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.",
     "settings_title": "Windows entegrasyonu",
     "settings_intro": "Triton'u dosyaların yanına taşı: Explorer'da sağ tık menüsü ve "
         "her yerde çalışan bir kısayol.",
@@ -267,6 +306,45 @@ _EN: dict[str, str] = {
 
     # --- windows integration ------------------------------------------------
     "nav_settings": "Settings",
+    "nav_download": "Download video",
+
+    # video download
+    "dl_title": "Download video",
+    "dl_intro": "Paste a link from YouTube, Instagram, TikTok and many other sites and download it "
+        "in the quality you want. Video and audio are merged into one MP4 with Triton's FFmpeg.",
+    "dl_link_label": "Link",
+    "dl_link_placeholder": "https://…",
+    "dl_paste": "Paste",
+    "dl_quality_label": "Quality",
+    "dl_quality_best": "Best quality",
+    "dl_quality_2160": "4K (2160p)",
+    "dl_quality_1440": "1440p",
+    "dl_quality_1080": "1080p",
+    "dl_quality_720": "720p",
+    "dl_quality_480": "480p",
+    "dl_quality_360": "360p",
+    "dl_quality_audio": "Audio only (MP3)",
+    "dl_cookies_label": "Browser session",
+    "dl_cookies_none": "Don't use",
+    "dl_cookies_hint": "For members-only, private or sign-in videos, pick the browser you're signed in "
+        "with. Triton can only download videos your account can already watch.",
+    "dl_button": "Download",
+    "dl_button_busy": "Downloading…",
+    "dl_status_idle": "Paste a link and press Download.",
+    "dl_status_fetching": "Getting video details…",
+    "dl_status_downloading": "Downloading {pct}%  ·  {speed}  ·  {eta} left",
+    "dl_status_merging": "Merging video and audio…",
+    "dl_status_done": "Downloaded: {title}",
+    "dl_status_failed": "The download failed.",
+    "dl_err_title": "Download failed",
+    "dl_err_no_link": "Please paste a valid video link.",
+    "dl_err_members": "This video is for channel members only. Sign in to the browser with the account "
+        "that has the membership and pick that browser under “Browser session”.",
+    "dl_err_cookies": "Couldn't read the browser session. Close the selected browser completely and try "
+        "again, or pick another browser.",
+    "dl_err_login": "This content needs a sign-in. Pick the browser you're signed in with under “Browser session”.",
+    "dl_err_unsupported": "This link isn't supported. Make sure it's the link to the video's own page.",
+    "dl_err_network": "Couldn't reach the server. Check your internet connection.",
     "settings_title": "Windows integration",
     "settings_intro": "Put Triton where your files are: a right-click entry in Explorer "
         "and a shortcut that works anywhere.",

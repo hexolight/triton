@@ -32,6 +32,15 @@ Hızlı pencerede dönüştürülen dosyalar kaynak dosyanın klasörüne kayded
 defteri girdileri yalnızca kullanıcı hesabına yazılır (`HKEY_CURRENT_USER`), yönetici
 izni gerekmez ve anahtar aynı ekrandan kapatılınca geri silinir.
 
+### Video indirme
+
+Üstteki **Video indir** düğmesi YouTube, Instagram, TikTok ve yt-dlp'nin desteklediği
+diğer sitelerden linkle indirme ekranını açar: link yapıştır, kaliteyi seç (en iyi, 4K'ya
+kadar, ya da sadece MP3), indir. Görüntü ve ses Triton'un kendi FFmpeg'i ile tek MP4'te
+birleştirilir; FFmpeg yoksa ilk indirmede otomatik iner. Üyelere özel ya da giriş isteyen
+videolar için «Tarayıcı oturumu»ndan oturum açık olduğun tarayıcı seçilir; Triton yalnızca
+hesabının zaten izleyebildiği videoları indirebilir.
+
 ### Desteklenen formatlar
 
 - **Video:** mp4, mkv, avi, mov, webm, flv, wmv, m4v, mpg, ts, 3gp (+ videodan ses çıkarma)
@@ -127,6 +136,15 @@ Two shortcuts can be switched on from the settings icon at the top right:
 Files converted in the quick window are saved next to the original. The registry
 entries are written to the current user only (`HKEY_CURRENT_USER`), need no
 administrator rights, and are removed again when the switch is turned off.
+
+### Video download
+
+The **Download video** button at the top opens a screen for downloading by link from
+YouTube, Instagram, TikTok and the other sites yt-dlp supports: paste a link, pick a
+quality (best, up to 4K, or MP3 only), download. Video and audio are merged into one MP4
+with Triton's own FFmpeg, which is downloaded on first use if it's missing. For
+members-only or sign-in videos, pick the browser you're signed in with under
+“Browser session”; Triton can only download videos your account can already watch.
 
 ### Supported formats
 
