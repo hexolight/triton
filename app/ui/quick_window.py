@@ -48,7 +48,7 @@ def _ghost() -> dict:
 
 
 def _menu_colours() -> dict:
-    return dict(fg_color=theme.SURFACE_HOVER, button_color=theme.SURFACE_HOVER, button_hover_color=theme.RULE,
+    return dict(fg_color=theme.SURFACE, button_color=theme.SURFACE, button_hover_color=theme.SURFACE_HOVER,
                 text_color=theme.TEXT, dropdown_fg_color=theme.SURFACE,
                 dropdown_hover_color=theme.SURFACE_HOVER, dropdown_text_color=theme.TEXT,
                 font=(theme.FONT_FAMILY, 11), dropdown_font=(theme.FONT_FAMILY, 11))

@@ -31,8 +31,9 @@ def screen_header(parent, title: str, on_back, row: int = 0) -> None:
         width=78, height=30, corner_radius=2, font=(theme.FONT_FAMILY, theme.SIZE_LABEL),
         command=on_back, **_ghost(),
     ).pack(side="left")
-    ctk.CTkLabel(top, text=title, text_color=theme.TEXT,
-                 font=(theme.FONT_MEDIUM, theme.SIZE_TITLE)).pack(side="left", padx=(12, 0))
+    from app.ui.surface import heading
+
+    heading(top, title, theme.SIZE_TITLE, tracking=0.01).pack(side="left", padx=(12, 0))
     Hairline(parent).grid(
         row=row + 1, column=0, sticky="ew", pady=(14, 0))
 

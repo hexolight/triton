@@ -182,7 +182,11 @@ def lettering(text: str, token, size: int = 18, weight: str = "Medium",
     b = _set_text(text, dark, size, weight, tracking)
     if a is None or b is None:
         return None
-    box = a.getbbox() or (0, 0, a.width, a.height)
+    # trim the sides to the ink, but keep the full ascent and descent: cropping
+    # vertically would sit a line with a descender on a different baseline from
+    # one without, and two headings side by side would not line up
+    ink = a.getbbox()
+    box = (ink[0], 0, ink[2], a.height) if ink else (0, 0, a.width, a.height)
     a, b = a.crop(box), b.crop(box)
     final = (max(1, round(a.width / _SS)), max(1, round(a.height / _SS)))
     return ctk.CTkImage(light_image=a.resize(final, Image.LANCZOS),

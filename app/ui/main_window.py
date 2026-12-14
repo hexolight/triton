@@ -57,7 +57,7 @@ def _ghost() -> dict:
 
 
 def _quiet_action() -> dict:
-    """An action that belongs to one row. Champagne carries it; no box around it."""
+    """An action that belongs to one row: the ink carries it, with no box around it."""
     return dict(fg_color="transparent", hover_color=theme.SURFACE, border_width=0,
                 text_color_disabled=theme.TEXT_MUTED)
 
@@ -420,7 +420,7 @@ class App(dnd.DndWindow):
             self.drop_zone, fg_color="transparent", scrollbar_button_color=theme.RULE,
             scrollbar_button_hover_color=theme.MARK,
         )
-        self.scroll.pack(fill="both", expand=True, padx=2, pady=2)
+        self.scroll.pack(fill="both", expand=True, padx=0, pady=2)
         self.scroll.grid_columnconfigure(0, weight=1)
 
         self.empty_frame = self._build_empty_state(self.scroll)
@@ -494,14 +494,17 @@ class App(dnd.DndWindow):
         field.grid_columnconfigure(0, weight=1)
         field.grid_rowconfigure((0, 4), weight=1)
 
-        heading = surface.heading(field, title, theme.SIZE_DISPLAY, theme.TEXT, tracking=-0.01)
-        heading.grid(row=1, column=0, padx=34, pady=(0, 14))
-        lead_lbl = ctk.CTkLabel(field, text=lead, text_color=theme.TEXT,
+        # ranged left, not centred: the tension between the big type and the
+        # empty field is the composition, and centring flattens it
+        heading = surface.heading(field, title, theme.SIZE_DISPLAY, theme.TEXT, tracking=-0.015,
+                                  anchor="w")
+        heading.grid(row=1, column=0, sticky="w", padx=32, pady=(0, 16))
+        lead_lbl = ctk.CTkLabel(field, text=lead, text_color=theme.TEXT, anchor="w",
                                 font=(theme.FONT_FAMILY, theme.SIZE_BODY))
-        lead_lbl.grid(row=2, column=0, padx=34)
-        formats_lbl = ctk.CTkLabel(field, text=formats, text_color=theme.TEXT_MUTED, wraplength=320,
-                                   justify="center", font=(theme.FONT_FAMILY, theme.SIZE_META))
-        formats_lbl.grid(row=3, column=0, padx=34, pady=(10, 0))
+        lead_lbl.grid(row=2, column=0, sticky="w", padx=32)
+        formats_lbl = ctk.CTkLabel(field, text=formats, text_color=theme.TEXT_MUTED, wraplength=300,
+                                   justify="left", anchor="w", font=(theme.FONT_FAMILY, theme.SIZE_META))
+        formats_lbl.grid(row=3, column=0, sticky="w", padx=32, pady=(12, 0))
 
         # the whole field is the control, so every part of it answers
         def enter(_e=None) -> None:
@@ -561,10 +564,11 @@ class App(dnd.DndWindow):
             row = JobRow(self.scroll, job, self._remove_row, self._retarget, self._download_one)
             self.rows.append(row)
             self._row_by_job[id(job)] = row
-            row.grid(row=len(self.rows) - 1, column=0, sticky="ew", padx=2)
+            row.grid(row=len(self.rows) - 1, column=0, sticky="ew")
             made += 1
         self._sync_empty_state()
         self._place_more_button()
+        self.after_idle(self._sync_scrollbar)
         if len(self.rows) < target:
             self._materialize_job = self.after(10, self._materialize_next)
 
@@ -580,6 +584,19 @@ class App(dnd.DndWindow):
         self._visible_limit += PAGE_SIZE
         self._materialize_next()
 
+    def _sync_scrollbar(self) -> None:
+        """Hide the bar when the list fits: a bar that cannot move says the
+        list continues below, and it does not."""
+        try:
+            first, last = self.scroll._parent_canvas.yview()
+        except (tk.TclError, AttributeError):
+            return
+        bar = self.scroll._scrollbar
+        if last - first < 0.999:
+            bar.grid()
+        else:
+            bar.grid_remove()
+
     def _sync_empty_state(self) -> None:
         # an empty list has nothing to scroll, so its scrollbar shouldn't be drawn either
         track = theme.RULE if self.jobs else theme.BG
@@ -590,10 +607,11 @@ class App(dnd.DndWindow):
             self.empty_frame.grid(row=0, column=0, pady=(48, 0))
             # the list may have been scrolled down; without this the empty state sits above the viewport
             self.scroll._parent_canvas.yview_moveto(0)
+        self.after_idle(self._sync_scrollbar)
 
     def _relayout_rows(self) -> None:
         for i, row in enumerate(self.rows):
-            row.grid(row=i, column=0, sticky="ew", padx=2)
+            row.grid(row=i, column=0, sticky="ew")
 
     def _live_row(self, job: Job) -> JobRow | None:
         row = self._row_by_job.get(id(job))
@@ -755,7 +773,7 @@ class App(dnd.DndWindow):
         if has:
             self.clear_btn.pack(side="right")
             self.list_header.grid()
-            self.list_rule.grid(row=2, column=0, sticky="ew")
+            self.list_rule.grid(row=2, column=0, sticky="ew", padx=2)
         else:
             self.clear_btn.pack_forget()
             self.list_header.grid_remove()
@@ -769,7 +787,7 @@ class App(dnd.DndWindow):
 
     def _set_primary(self, live: bool, text: str, *, command=None) -> None:
         """The footer button only ever has two tones, and it crossfades between
-        them: a hard swap between champagne and ink reads as a flicker."""
+        them, because a hard swap between the two reads as a flicker."""
         target = _primary() if live else _disabled_primary()
         rest = {k: v for k, v in target.items() if k not in ("fg_color", "text_color")}
         self.primary_btn.configure(state="normal" if live else "disabled", text=text, **rest)

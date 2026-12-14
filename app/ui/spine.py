@@ -5,7 +5,7 @@ At rest it is the hairline that separates the header from the work, the same
 cut that runs between file rows. While a batch converts it carries the
 progress of the whole run, so the thing the user is waiting on is drawn by the
 architecture rather than by a widget parked somewhere. When the run finishes a
-single champagne pass travels along it and settles back to a hairline.
+single bright pass travels along it and settles back to a hairline.
 
 Nothing here is the only carrier of meaning: each row still shows its own
 state, so with animations turned off the line simply snaps between values.

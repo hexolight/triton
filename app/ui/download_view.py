@@ -42,7 +42,7 @@ def _disabled_primary() -> dict:
 def _menu(master, values, width) -> ctk.CTkOptionMenu:
     return ctk.CTkOptionMenu(
         master, values=values, width=width, height=32, corner_radius=2,
-        fg_color=theme.SURFACE_HOVER, button_color=theme.SURFACE_HOVER, button_hover_color=theme.RULE,
+        fg_color=theme.SURFACE, button_color=theme.SURFACE, button_hover_color=theme.SURFACE_HOVER,
         text_color=theme.TEXT, dropdown_fg_color=theme.SURFACE, dropdown_hover_color=theme.SURFACE_HOVER,
         dropdown_text_color=theme.TEXT, font=(theme.FONT_FAMILY, 13), dropdown_font=(theme.FONT_FAMILY, 13),
     )
@@ -121,7 +121,7 @@ class DownloadView(ctk.CTkFrame):
         bottom = ctk.CTkFrame(self, fg_color="transparent")
         bottom.grid(row=8, column=0, sticky="sew", pady=(20, 0))
         bottom.grid_columnconfigure(0, weight=1)
-        self.status_lbl = ctk.CTkLabel(bottom, text=t("dl_status_idle"), text_color=theme.TEXT_MUTED, anchor="w",
+        self.status_lbl = ctk.CTkLabel(bottom, text="", text_color=theme.TEXT_MUTED, anchor="w",
                                        justify="left", wraplength=560,
                                        font=(theme.FONT_FAMILY, theme.SIZE_LABEL))
         self.status_lbl.grid(row=0, column=0, sticky="w", padx=2)
