@@ -14,10 +14,11 @@ import customtkinter as ctk
 
 from app.i18n import t
 from app.ui import icons, theme
+from app.ui.surface import Hairline
 
 
 def _ghost() -> dict:
-    return dict(fg_color="transparent", hover_color=theme.INK_HOVER, text_color=theme.TEXT,
+    return dict(fg_color="transparent", hover_color=theme.SURFACE_HOVER, text_color=theme.TEXT,
                 text_color_disabled=theme.TEXT_MUTED, border_width=0)
 
 
@@ -27,12 +28,12 @@ def screen_header(parent, title: str, on_back, row: int = 0) -> None:
     top.grid(row=row, column=0, sticky="ew")
     ctk.CTkButton(
         top, text=t("back"), image=icons.icon("chevron_left", theme.TEXT_MUTED, 15), compound="left",
-        width=78, height=30, corner_radius=6, font=(theme.FONT_FAMILY, theme.SIZE_LABEL),
+        width=78, height=30, corner_radius=2, font=(theme.FONT_FAMILY, theme.SIZE_LABEL),
         command=on_back, **_ghost(),
     ).pack(side="left")
     ctk.CTkLabel(top, text=title, text_color=theme.TEXT,
-                 font=(theme.FONT_STRONG, theme.SIZE_TITLE)).pack(side="left", padx=(12, 0))
-    tk.Frame(parent, height=1, bg=theme.RULE, bd=0, highlightthickness=0).grid(
+                 font=(theme.FONT_MEDIUM, theme.SIZE_TITLE)).pack(side="left", padx=(12, 0))
+    Hairline(parent).grid(
         row=row + 1, column=0, sticky="ew", pady=(14, 0))
 
 
@@ -48,7 +49,7 @@ class LedgerRow(ctk.CTkFrame):
         self.grid_columnconfigure(0, weight=1)
 
         ctk.CTkLabel(self, text=title, text_color=theme.TEXT, anchor="w",
-                     font=(theme.FONT_STRONG, theme.SIZE_BODY)
+                     font=(theme.FONT_MEDIUM, theme.SIZE_BODY)
                      ).grid(row=0, column=0, sticky="ew", padx=(4, 16), pady=(15, 0))
         self.meta_lbl = ctk.CTkLabel(self, text=meta, text_color=theme.TEXT_MUTED, anchor="w",
                                      justify="left", font=(theme.FONT_FAMILY, theme.SIZE_META))
@@ -59,7 +60,7 @@ class LedgerRow(ctk.CTkFrame):
         self.body.grid_remove()
 
         if not last:
-            tk.Frame(self, height=1, bg=theme.RULE, bd=0, highlightthickness=0).grid(
+            Hairline(self).grid(
                 row=3, column=0, columnspan=2, sticky="ew")
 
     def trailing(self) -> ctk.CTkFrame:
@@ -81,9 +82,9 @@ def status_label(master) -> ctk.CTkLabel:
 
 
 def action_button(master, command) -> ctk.CTkButton:
-    return ctk.CTkButton(master, text="", width=140, height=30, corner_radius=6,
+    return ctk.CTkButton(master, text="", width=140, height=30, corner_radius=2,
                          font=(theme.FONT_FAMILY, theme.SIZE_LABEL), command=command,
-                         fg_color=theme.INK_RAISED, hover_color=theme.INK_HOVER,
+                         fg_color=theme.SURFACE, hover_color=theme.SURFACE_HOVER,
                          text_color=theme.TEXT, text_color_disabled=theme.TEXT_MUTED, border_width=0)
 
 
@@ -96,9 +97,9 @@ def theme_entry(entry: ctk.CTkEntry) -> None:
     """
     try:
         entry._entry.configure(
-            insertbackground=theme.CHAMPAGNE,
-            selectbackground=theme.EMERALD_SOFT,
-            selectforeground=theme.TEXT,
+            insertbackground=theme.now(theme.TEXT),
+            selectbackground=theme.now(theme.SURFACE_HOVER),
+            selectforeground=theme.now(theme.TEXT),
             insertwidth=1,
         )
     except Exception:  # noqa: BLE001 - a cosmetic detail, never a failure

@@ -72,12 +72,13 @@ def reduced_motion() -> bool:
     return value
 
 
-def _rgb(colour: str) -> tuple[int, int, int]:
+def _rgb(colour) -> tuple[int, int, int]:
+    colour = theme.now(colour)
     return int(colour[1:3], 16), int(colour[3:5], 16), int(colour[5:7], 16)
 
 
-def mix(start: str, end: str, t: float) -> str:
-    """Blend two #rrggbb colours. Tk's only real fade."""
+def mix(start, end, t: float) -> str:
+    """Blend two colours. Takes a design token or a plain #rrggbb; Tk's only real fade."""
     a, b = _rgb(start), _rgb(end)
     return "#%02x%02x%02x" % tuple(round(x + (y - x) * t) for x, y in zip(a, b))
 
@@ -157,19 +158,26 @@ def tween(widget, duration: int, step, *, key: str = "", ease=ease_out, done=Non
     return Tween(widget, duration, step, key=key, ease=ease, done=done).start()
 
 
-def fade(widget, option: str, start: str, end: str, duration: int = STATE, *, ease=ease_out) -> Tween:
+def fade(widget, option: str, start, end, duration: int = STATE, *, ease=ease_out) -> Tween:
     """Tween one colour option of a CustomTkinter widget.
 
     The start is read off the widget rather than taken on trust: a drag that
     leaves while the highlight is still arriving has to turn around from the
     colour on screen, not jump to the end first and fade back from there.
+
+    A tween has to write a single resolved colour on every frame, which would
+    leave the widget pinned to one palette; the last write puts the token back
+    so a later theme change still reaches it.
     """
     current = _colour_of(widget, option) or start
 
     def step(t: float) -> None:
         widget.configure(**{option: mix(current, end, t)})
 
-    return tween(widget, duration, step, key=option, ease=ease)
+    def settle() -> None:
+        widget.configure(**{option: end})
+
+    return tween(widget, duration, step, key=option, ease=ease, done=settle)
 
 
 def _colour_of(widget, option: str = "text_color") -> str | None:
@@ -178,7 +186,7 @@ def _colour_of(widget, option: str = "text_color") -> str | None:
     except Exception:  # noqa: BLE001 - not every widget carries one
         return None
     if isinstance(value, (list, tuple)):  # CustomTkinter keeps (light, dark)
-        value = value[1] if len(value) > 1 else value[0]
+        value = theme.now(tuple(value)) if len(value) > 1 else value[0]
     return value if isinstance(value, str) and value.startswith("#") else None
 
 
@@ -212,7 +220,7 @@ def reveal(container, duration: int = FEEDBACK, *, floor: float = 0.72, exclude=
 
     def step(t: float) -> None:
         for widget, colour in targets:
-            widget.configure(text_color=mix(mix(colour, theme.INK, floor), colour, t))
+            widget.configure(text_color=mix(mix(colour, theme.now(theme.BG), floor), colour, t))
 
     tween(container, duration, step, key="reveal", ease=ease_out)
 
@@ -232,11 +240,11 @@ def press(button, depth: float = 0.2, duration: int = FEEDBACK) -> None:
             return
         held.clear()
         for option in ("fg_color", "hover_color"):
-            colour = _colour_of(button, option)
-            if colour:
-                held[option] = colour
+            token = button.cget(option)  # the pair, so the release restores a token
+            if token:
+                held[option] = tuple(token) if isinstance(token, (list, tuple)) else token
         if held:
-            button.configure(**{k: mix(v, theme.INK, depth) for k, v in held.items()})
+            button.configure(**{k: mix(v, theme.now(theme.BG), depth) for k, v in held.items()})
 
     def up(_event=None) -> None:
         if not held:
@@ -246,7 +254,10 @@ def press(button, depth: float = 0.2, duration: int = FEEDBACK) -> None:
         def step(t: float) -> None:
             button.configure(**{k: mix(start[k], v, t) for k, v in held.items()})
 
-        tween(button, duration, step, key="press")
+        def settle() -> None:
+            button.configure(**held)
+
+        tween(button, duration, step, key="press", done=settle)
 
     # a CustomTkinter button is a frame around a canvas and a label, and the
     # click lands on those; Tk does not pass it up to the parent widget

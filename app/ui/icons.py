@@ -7,14 +7,13 @@ there is no Unicode glyph standing in for an icon.
 from __future__ import annotations
 
 import math
-import os
 from functools import lru_cache
-from pathlib import Path
 
 import customtkinter as ctk
 from PIL import Image, ImageDraw
 
-from app.ui import theme
+from app.ui import fonts, theme
+from app.utils.paths import assets_dir
 
 _SS = 4          # supersampling factor
 _STROKE = 2.2    # in 24-unit grid space
@@ -80,24 +79,34 @@ def _render(name: str, colour: str, px: int) -> Image.Image:
     return img.resize((px, px), Image.LANCZOS)
 
 
-@lru_cache(maxsize=None)
-def icon(name: str, colour: str, size: int = 16) -> ctk.CTkImage:
-    img = _render(name, colour, size * 2)  # 2x for high-DPI
-    return ctk.CTkImage(light_image=img, dark_image=img, size=(size, size))
+def _pair(token) -> tuple[str, str]:
+    """A design token is a (light, dark) pair; a bare colour is both."""
+    return (token, token) if isinstance(token, str) else (token[0], token[1])
 
 
 @lru_cache(maxsize=None)
-def dot(colour: str, size: int = 10) -> ctk.CTkImage:
-    px = size * 2
+def icon(name: str, token, size: int = 16) -> ctk.CTkImage:
+    """Drawn once per theme, so switching themes needs no re-render."""
+    light, dark = _pair(token)
+    return ctk.CTkImage(light_image=_render(name, light, size * 2),  # 2x for high-DPI
+                        dark_image=_render(name, dark, size * 2), size=(size, size))
+
+
+def _disc(colour: str, px: int) -> Image.Image:
     big = px * _SS
     img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     ImageDraw.Draw(img).ellipse([0, 0, big - 1, big - 1], fill=_rgb(colour) + (255,))
-    img = img.resize((px, px), Image.LANCZOS)
-    return ctk.CTkImage(light_image=img, dark_image=img, size=(size, size))
+    return img.resize((px, px), Image.LANCZOS)
 
 
 @lru_cache(maxsize=None)
-def drop_hero(size: int = 62) -> ctk.CTkImage:
+def dot(token, size: int = 8) -> ctk.CTkImage:
+    light, dark = _pair(token)
+    return ctk.CTkImage(light_image=_disc(light, size * 2), dark_image=_disc(dark, size * 2),
+                        size=(size, size))
+
+
+def _hero(colour: str, size: int) -> Image.Image:
     """The empty state, drawn in line rather than filled.
 
     A disc behind the glyph is a button shape where there is no button; the
@@ -108,59 +117,112 @@ def drop_hero(size: int = 62) -> ctk.CTkImage:
     img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
     unit = big / 24
-    fill = _rgb(theme.CHAMPAGNE_DIM) + (255,)
+    fill = _rgb(colour) + (255,)
     for pts in _SHAPES["drop"]:
-        _stroke(draw, pts, unit, 1.5 * unit, fill)
-    img = img.resize((px, px), Image.LANCZOS)
-    return ctk.CTkImage(light_image=img, dark_image=img, size=(size, size))
-
-
-_BRAND_FONTS = ("georgia.ttf", "Georgia.ttf", "times.ttf")
-
-
-def _brand_font(px: int):
-    from PIL import ImageFont
-
-    for name in _BRAND_FONTS:
-        for folder in (Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts",):
-            path = folder / name
-            if path.exists():
-                try:
-                    return ImageFont.truetype(str(path), px)
-                except OSError:
-                    continue
-    return None
+        _stroke(draw, pts, unit, 1.4 * unit, fill)
+    return img.resize((px, px), Image.LANCZOS)
 
 
 @lru_cache(maxsize=None)
-def wordmark(text: str, colour: str, size: int = 18, tracking: float = 0.16) -> ctk.CTkImage | None:
-    """The product name drawn letter by letter, so the spacing is ours.
+def drop_hero(size: int = 56) -> ctk.CTkImage:
+    light, dark = _pair(theme.MARK)
+    return ctk.CTkImage(light_image=_hero(light, size), dark_image=_hero(dark, size), size=(size, size))
 
-    Tk fonts have no tracking, and the name carries the whole identity in a
-    window with no other display type, so it is set here instead: small caps
-    height, wide even spacing, the look of a plate rather than a heading.
-    Returns None where the brand face is unavailable, and the caller falls
-    back to an ordinary label.
-    """
-    font = _brand_font(size * _SS)
+
+
+
+
+def _display_font(px: int, weight: str = "Medium"):
+    """The bundled face at a chosen weight, or nothing if it is missing."""
+    from PIL import ImageFont
+
+    path = fonts.file()
+    if not path.exists():
+        return None
+    try:
+        face = ImageFont.truetype(str(path), px)
+        face.set_variation_by_name(weight)
+        return face
+    except OSError:
+        return None
+
+
+def _set_text(text: str, colour: str, size: int, weight: str, tracking: float):
+    """Draw a line of display type letter by letter, so the spacing is ours."""
+    font = _display_font(size * _SS, weight)
     if font is None:
         return None
-    letters = list(text.upper())
     gap = size * _SS * tracking
-    widths = [font.getbbox(ch)[2] - font.getbbox(ch)[0] for ch in letters]
+    widths = [font.getbbox(ch)[2] - font.getbbox(ch)[0] if ch != " " else font.getlength(" ")
+              for ch in text]
     ascent, descent = font.getmetrics()
-    width = round(sum(widths) + gap * (len(letters) - 1)) + 2 * _SS
-    height = ascent + descent
-
-    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    width = round(sum(widths) + gap * max(0, len(text) - 1)) + 4 * _SS
+    img = Image.new("RGBA", (max(width, 1), ascent + descent), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    x = float(_SS)
-    for ch, advance in zip(letters, widths):
-        draw.text((x - font.getbbox(ch)[0], 0), ch, font=font, fill=_rgb(colour) + (255,))
+    x = float(2 * _SS)
+    for ch, advance in zip(text, widths):
+        if ch != " ":
+            draw.text((x - font.getbbox(ch)[0], 0), ch, font=font, fill=_rgb(colour) + (255,))
         x += advance + gap
+    return img
 
-    box = img.getbbox() or (0, 0, width, height)
-    img = img.crop(box)
-    final = (max(1, round(img.width / _SS)), max(1, round(img.height / _SS)))
-    img = img.resize(final, Image.LANCZOS)
-    return ctk.CTkImage(light_image=img, dark_image=img, size=final)
+
+@lru_cache(maxsize=None)
+def lettering(text: str, token, size: int = 18, weight: str = "Medium",
+              tracking: float = 0.0) -> ctk.CTkImage | None:
+    """Display type as an image.
+
+    Tk has no letter-spacing and no variable-font axes, and this world is built
+    on both. Headings are therefore drawn rather than set in a label; body text
+    stays in real labels, where it can be measured, wrapped and read.
+    Returns None without the bundled face, and the caller falls back to a label.
+    """
+    light, dark = _pair(token)
+    a = _set_text(text, light, size, weight, tracking)
+    b = _set_text(text, dark, size, weight, tracking)
+    if a is None or b is None:
+        return None
+    box = a.getbbox() or (0, 0, a.width, a.height)
+    a, b = a.crop(box), b.crop(box)
+    final = (max(1, round(a.width / _SS)), max(1, round(a.height / _SS)))
+    return ctk.CTkImage(light_image=a.resize(final, Image.LANCZOS),
+                        dark_image=b.resize(final, Image.LANCZOS), size=final)
+
+
+def wordmark(text: str, token, size: int = 18, tracking: float = 0.2) -> ctk.CTkImage | None:
+    """The product name: upper case, widely spaced, the plate on the machine."""
+    return lettering(text.upper(), token, size, "Medium", tracking)
+
+
+def _bolt(colour: str, size: int) -> Image.Image | None:
+    """The logo's own bolt, taken out of the artwork and re-inked.
+
+    The mark stays the one the product already had; only its colour joins this
+    world, because the world has no colour in it.
+    """
+    source = assets_dir() / "logo.png"
+    if not source.exists():
+        return None
+    big = size * _SS
+    art = Image.open(source).convert("RGBA").resize((big, big), Image.LANCZOS)
+    pixels = art.load()
+    mask = Image.new("L", (big, big), 0)
+    mask_px = mask.load()
+    for y in range(big):
+        for x in range(big):
+            r, g, b, alpha = pixels[x, y]
+            # the bolt is the light shape inside the tile
+            value = (r + g + b) / 3
+            mask_px[x, y] = int(alpha * max(0.0, min(1.0, (value - 120) / 90)))
+    out = Image.new("RGBA", (big, big), _rgb(colour) + (0,))
+    out.putalpha(mask)
+    return out.resize((size, size), Image.LANCZOS)
+
+
+@lru_cache(maxsize=None)
+def logo_mark(token, size: int = 26) -> ctk.CTkImage | None:
+    light, dark = _pair(token)
+    a, b = _bolt(light, size * 2), _bolt(dark, size * 2)
+    if a is None or b is None:
+        return None
+    return ctk.CTkImage(light_image=a, dark_image=b, size=(size, size))

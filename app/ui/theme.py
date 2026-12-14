@@ -1,57 +1,102 @@
 """Design tokens.
 
-Triton is drawn as an engraved instrument: one unbroken ink field, structure
-cut into it with hairlines and type rather than stacked out of cards. Fills are
-for hover and for the single live action; everything else is a rule, a weight,
-or a space.
+Triton is drawn as a Swiss poster: one grid, one typeface, no colour. Hierarchy
+comes from size, weight and the space between things; the single action on a
+screen is the only filled shape, and it is filled with the ink itself. Nothing
+is a card -- structure is cut with hairlines.
 
-Champagne is reserved for the one thing the user should do next (the primary
-button, the save action, progress). Emerald only ever means "ready"; terracotta
-only ever means "failed". Everything else is ink and ivory.
+Every surface token is a (light, dark) pair, which is the form CustomTkinter
+takes directly, so the two themes are one system rather than two stylesheets.
+Code that needs a plain colour -- a drawn icon, a canvas, a Tk hairline -- calls
+`now()` and re-reads it from `on_change`.
 """
 
-from app.core.job import STATUS_PENDING, STATUS_CONVERTING, STATUS_DONE, STATUS_ERROR
+from __future__ import annotations
 
-# surfaces, darkest to lightest
-INK = "#08130F"            # window
-INK_RAISED = "#0E1E17"     # list rows
-INK_HOVER = "#142A21"      # secondary controls, hover
-INK_LINE = "#1F3A2E"       # hairlines, scrollbar, progress track
-RULE = "#1D3528"           # the cut between rows: visible, never a border
-MARK = "#4C7A65"           # quiet marks that are still controls or still carry meaning
+import customtkinter as ctk
 
-# champagne
-CHAMPAGNE = "#E9D8A6"
-CHAMPAGNE_HOVER = "#F4E7BE"
-CHAMPAGNE_DIM = "#A99A6E"
+from app.ui import fonts
 
-# emerald
-EMERALD = "#1F8F6B"        # logo field
-EMERALD_SOFT = "#123A2C"   # tinted disc behind the empty-state icon
-EMERALD_TEXT = "#56C29A"   # "ready" text and dots, readable on ink
+Pair = tuple[str, str]  # (light, dark)
 
-# text
-TEXT = "#F2EBDA"
-TEXT_MUTED = "#93A99B"
+# --- surfaces -------------------------------------------------------------
+BG: Pair = ("#F4F3EF", "#0C0C0C")          # the window itself: paper, or none
+SURFACE: Pair = ("#FFFFFF", "#171716")     # a field raised off it
+SURFACE_HOVER: Pair = ("#E9E7E1", "#222221")
+RULE: Pair = ("#D8D6D0", "#2C2C2A")        # the cut between things
+MARK: Pair = ("#9A9892", "#5E5C57")        # quiet marks that are still controls
 
-# state
-ERROR = "#E27D68"
-WARNING = "#D9A441"
+# --- ink ------------------------------------------------------------------
+TEXT: Pair = ("#121211", "#F4F3EF")
+TEXT_MUTED: Pair = ("#6B6964", "#8F8D87")
 
-FONT_FAMILY = "Segoe UI"
-FONT_STRONG = "Segoe UI Semibold"
-FONT_BRAND = "Georgia"
+# --- the one action -------------------------------------------------------
+# No accent hue: the action is the ink, inverted. Monochrome is the brief, and
+# it also means state never rests on colour alone.
+ACTION: Pair = ("#121211", "#F4F3EF")
+ACTION_HOVER: Pair = ("#2E2D2B", "#DEDCD6")
+ON_ACTION: Pair = ("#F4F3EF", "#0C0C0C")
 
-# One family, a tight 1.15 ratio: a tool has many type roles and wide contrast
-# between them reads as noise, not hierarchy.
-SIZE_TITLE = 17   # the name of a screen
-SIZE_BODY = 13    # a file name, a control that carries the action
-SIZE_LABEL = 12   # ordinary controls and labels
-SIZE_META = 11    # format, size, status
+# States are carried by words and marks, never by hue; these exist so the
+# intent is named in one place rather than spelled out at each call site.
+ALERT: Pair = TEXT
+READY: Pair = TEXT
 
-STATUS_COLORS = {
-    STATUS_PENDING: TEXT_MUTED,
-    STATUS_CONVERTING: CHAMPAGNE_DIM,
-    STATUS_DONE: CHAMPAGNE,
-    STATUS_ERROR: ERROR,
-}
+
+# --- type -----------------------------------------------------------------
+def display(weight: str = "regular") -> str:
+    return fonts.family(weight)
+
+
+FONT_FAMILY = fonts.FALLBACK      # set properly at startup by `init()`
+FONT_DISPLAY = fonts.FALLBACK
+FONT_MEDIUM = fonts.FALLBACK
+
+# A poster scale: a long jump to the display size, tight steps below it.
+SIZE_DISPLAY = 30   # the two things the app does
+SIZE_TITLE = 19     # the name of a screen
+SIZE_BODY = 13      # a file name, a control that carries the action
+SIZE_LABEL = 12     # ordinary controls and labels
+SIZE_META = 11      # format, size, status
+SIZE_CAPTION = 10   # the small upper-case label over a group
+
+_listeners: list = []
+
+
+def init() -> None:
+    """Bind the bundled face once Tk exists."""
+    global FONT_FAMILY, FONT_DISPLAY, FONT_MEDIUM
+    fonts.load()
+    FONT_FAMILY = fonts.family()
+    FONT_DISPLAY = fonts.family()
+    FONT_MEDIUM = fonts.family("medium")
+
+
+def mode() -> str:
+    return "light" if ctk.get_appearance_mode().lower() == "light" else "dark"
+
+
+def now(token: Pair | str) -> str:
+    """One colour out of a pair, for anything CustomTkinter does not paint."""
+    if isinstance(token, str):
+        return token
+    return token[0] if mode() == "light" else token[1]
+
+
+def set_mode(name: str) -> None:
+    ctk.set_appearance_mode("light" if name == "light" else "dark")
+    for callback in list(_listeners):
+        try:
+            callback()
+        except Exception:  # noqa: BLE001 - one stale widget must not block the rest
+            pass
+
+
+def on_change(callback) -> None:
+    """Register something that paints its own colours and must repaint."""
+    _listeners.append(callback)
+
+
+def forget(callback) -> None:
+    if callback in _listeners:
+        _listeners.remove(callback)

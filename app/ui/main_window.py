@@ -9,23 +9,28 @@ from pathlib import Path
 from tkinter import filedialog, messagebox
 
 import customtkinter as ctk
-from PIL import Image
 
 from app.core import formats
 from app.core.job import Job, STATUS_PENDING, STATUS_CONVERTING, STATUS_DONE, STATUS_ERROR
 from app.core.converter_registry import convert_file
-from app.core import ffmpeg_manager, libreoffice_manager
-from app.converters import docs
 from app.utils.paths import default_output_dir, staging_dir, assets_dir
-from app.ui import theme, icons, dnd, motion, chrome, views
+from app.ui import theme, icons, dnd, motion, chrome, surface
 from app.ui.spine import Spine
+from app.ui.surface import Hairline
 from app.ui.textfit import fit_text
 from app.ui.tooltip import Tooltip
 from app.ui.settings_view import SettingsView
 from app.ui.download_view import DownloadView
 from app.i18n import t, tn, LANG
 
-ctk.set_appearance_mode("dark")
+def _saved_theme() -> str:
+    """The palette the user last chose, or the dark ground by default."""
+    try:
+        from app.shell import settings
+
+        return "light" if settings.load().get("theme") == "light" else "dark"
+    except Exception:  # noqa: BLE001 - not Windows, or no settings yet
+        return "dark"
 
 # Each row is ~6 canvas-backed widgets and costs 30-50 ms to first paint, and
 # the cost grows with the number of mapped rows. So only a page of rows is ever
@@ -37,28 +42,28 @@ ROWS_PER_TICK = 2  # rows built per 10 ms tick, so adding files never freezes th
 
 # --- button vocabulary: one primary at a time, everything else recedes -------
 def _primary() -> dict:
-    return dict(fg_color=theme.CHAMPAGNE, hover_color=theme.CHAMPAGNE_HOVER, text_color=theme.INK,
+    return dict(fg_color=theme.ACTION, hover_color=theme.ACTION_HOVER, text_color=theme.BG,
                 text_color_disabled=theme.TEXT_MUTED, border_width=0)
 
 
 def _secondary() -> dict:
-    return dict(fg_color=theme.INK_HOVER, hover_color=theme.INK_LINE, text_color=theme.TEXT,
+    return dict(fg_color=theme.SURFACE_HOVER, hover_color=theme.RULE, text_color=theme.TEXT,
                 text_color_disabled=theme.TEXT_MUTED, border_width=0)
 
 
 def _ghost() -> dict:
-    return dict(fg_color="transparent", hover_color=theme.INK_HOVER, text_color=theme.TEXT_MUTED,
+    return dict(fg_color="transparent", hover_color=theme.SURFACE_HOVER, text_color=theme.TEXT_MUTED,
                 text_color_disabled=theme.TEXT_MUTED, border_width=0)
 
 
 def _quiet_action() -> dict:
     """An action that belongs to one row. Champagne carries it; no box around it."""
-    return dict(fg_color="transparent", hover_color=theme.INK_RAISED, border_width=0,
+    return dict(fg_color="transparent", hover_color=theme.SURFACE, border_width=0,
                 text_color_disabled=theme.TEXT_MUTED)
 
 
 def _disabled_primary() -> dict:
-    return dict(fg_color=theme.INK_HOVER, hover_color=theme.INK_HOVER, text_color=theme.TEXT_MUTED,
+    return dict(fg_color=theme.SURFACE_HOVER, hover_color=theme.SURFACE_HOVER, text_color=theme.TEXT_MUTED,
                 text_color_disabled=theme.TEXT_MUTED, border_width=0)
 
 
@@ -111,7 +116,7 @@ class JobRow(ctk.CTkFrame):
 
         self.name_lbl = ctk.CTkLabel(
             self, text=self._full_name, anchor="w",
-            text_color=theme.TEXT, font=(theme.FONT_STRONG, theme.SIZE_BODY),
+            text_color=theme.TEXT, font=(theme.FONT_MEDIUM, theme.SIZE_BODY),
         )
         self.name_lbl.grid(row=0, column=0, sticky="ew", padx=(4, 10), pady=(9, 0))
 
@@ -126,9 +131,9 @@ class JobRow(ctk.CTkFrame):
 
         targets = formats.targets_for(job.src_ext)
         self.target_menu = ctk.CTkOptionMenu(
-            self, values=targets or ["-"], width=84, height=28, corner_radius=6,
-            fg_color=theme.INK_RAISED, button_color=theme.INK_RAISED, button_hover_color=theme.INK_HOVER,
-            text_color=theme.TEXT, dropdown_fg_color=theme.INK_RAISED, dropdown_hover_color=theme.INK_HOVER,
+            self, values=targets or ["-"], width=84, height=28, corner_radius=2,
+            fg_color=theme.SURFACE, button_color=theme.SURFACE, button_hover_color=theme.SURFACE_HOVER,
+            text_color=theme.TEXT, dropdown_fg_color=theme.SURFACE, dropdown_hover_color=theme.SURFACE_HOVER,
             dropdown_text_color=theme.TEXT, font=(theme.FONT_FAMILY, theme.SIZE_LABEL),
             dropdown_font=(theme.FONT_FAMILY, theme.SIZE_LABEL),
             command=self._target_changed,
@@ -145,22 +150,22 @@ class JobRow(ctk.CTkFrame):
         self.status_cell.grid_rowconfigure(0, weight=1)
 
         self.status_btn = ctk.CTkButton(
-            self.status_cell, text="", height=28, corner_radius=6,
+            self.status_cell, text="", height=28, corner_radius=2,
             font=(theme.FONT_FAMILY, theme.SIZE_LABEL), command=self._on_status_click, **_quiet_action(),
         )
         self.rail = ctk.CTkProgressBar(
             self.status_cell, height=3, corner_radius=2,
-            progress_color=theme.CHAMPAGNE, fg_color=theme.RULE,
+            progress_color=theme.ACTION, fg_color=theme.RULE,
         )
 
         self.remove_btn = ctk.CTkButton(
             self, text="", image=icons.icon("close", theme.MARK, 13), width=26, height=26,
-            corner_radius=6, **_ghost(), command=lambda: self._on_remove(self),
+            corner_radius=2, **_ghost(), command=lambda: self._on_remove(self),
         )
         self.remove_btn.grid(row=0, column=4, rowspan=2, padx=(0, 2))
 
         # the cut between rows, drawn by the row itself so it travels with it
-        self.separator = tk.Frame(self, height=1, bg=theme.RULE, bd=0, highlightthickness=0)
+        self.separator = Hairline(self)
         self.separator.grid(row=2, column=0, columnspan=5, sticky="ew")
 
         self.name_lbl.bind("<Configure>", lambda _e: self._refit_name())
@@ -204,16 +209,16 @@ class JobRow(ctk.CTkFrame):
 
         if status == STATUS_DONE:
             btn.configure(state="normal", text=t("status_save"),
-                          image=icons.icon("save", theme.CHAMPAGNE, 15), compound="left",
-                          text_color=theme.CHAMPAGNE, **_quiet_action())
+                          image=icons.icon("save", theme.ACTION, 15), compound="left",
+                          text_color=theme.ACTION, **_quiet_action())
             btn.grid(row=0, column=0, sticky="e", padx=(0, 2))
             if animate and was == STATUS_CONVERTING:
                 # the row settles: its name warms from muted to full ink-white
                 motion.fade(self.name_lbl, "text_color", theme.TEXT_MUTED, theme.TEXT, motion.STATE)
         elif status == STATUS_ERROR:
             btn.configure(state="normal", text=t("status_error"),
-                          image=icons.icon("alert", theme.ERROR, 15), compound="left",
-                          text_color=theme.ERROR, **_quiet_action())
+                          image=icons.icon("alert", theme.ALERT, 15), compound="left",
+                          text_color=theme.ALERT, **_quiet_action())
             btn.grid(row=0, column=0, sticky="e", padx=(0, 2))
         else:
             # waiting is the absence of news: the format menu already says what will happen
@@ -240,7 +245,7 @@ class App(dnd.DndWindow):
         self.title(t("app_title"))
         self.geometry("980x680")
         self.minsize(820, 560)
-        self.configure(fg_color=theme.INK)
+        self.configure(fg_color=theme.BG)
 
         self.jobs: list[Job] = []                  # every file the user added
         self.rows: list[JobRow] = []               # widgets for jobs[:len(rows)]
@@ -255,18 +260,22 @@ class App(dnd.DndWindow):
         self._ui_queue: queue.Queue = queue.Queue()
         self._converting = False
         self._primary_live = False
-        self._view = "main"
+        self._view = "home"
 
+        theme.init()
+        theme.set_mode(_saved_theme())
         self._set_window_icon()
         self._build_layout()
-        chrome.apply(self)  # the title bar belongs to the app, not to Windows' grey
-        self._refresh_engine_status()
+        # the title bar belongs to the app, not to Windows' grey -- and it has
+        # to be repainted when the palette changes under it
+        chrome.apply(self)
+        theme.on_change(lambda: chrome.apply(self))
         self._sync_empty_state()
         self._refresh_ui_state()
         self._poll_ui_queue()
 
         self.bind("<Control-o>", lambda _e: self._add_files())
-        self.bind("<Escape>", lambda _e: self._show_view("main"))
+        self.bind("<Escape>", lambda _e: self._show_view("home"))
         dnd.register(self, lambda: self._set_drop_highlight(True),
                      lambda: self._set_drop_highlight(False), self._add_paths)
 
@@ -284,52 +293,35 @@ class App(dnd.DndWindow):
         self.grid_rowconfigure(2, weight=1)
 
         header = ctk.CTkFrame(self, fg_color="transparent")
-        header.grid(row=0, column=0, sticky="ew", padx=28, pady=(17, 13))
+        header.grid(row=0, column=0, sticky="ew", padx=30, pady=(16, 12))
 
-        logo_path = assets_dir() / "logo.png"
-        if logo_path.exists():
-            logo_img = ctk.CTkImage(light_image=Image.open(logo_path), size=(32, 32))
-            ctk.CTkLabel(header, image=logo_img, text="").pack(side="left", padx=(0, 13))
-
-        # the name is drawn, not set in a label: Tk has no tracking, and the
-        # letterspacing is what makes it a plate rather than a heading
-        mark = icons.wordmark(t("app_title"), theme.TEXT, 18)
+        # the mark and the name are one control, and it goes home
+        brand = ctk.CTkFrame(header, fg_color="transparent", corner_radius=2)
+        brand.pack(side="left")
+        bolt = icons.logo_mark(theme.TEXT, 21)
+        if bolt is not None:
+            ctk.CTkLabel(brand, text="", image=bolt).pack(side="left", padx=(6, 9), pady=5)
+        mark = icons.wordmark(t("app_title"), theme.TEXT, 15)
         if mark is not None:
-            ctk.CTkLabel(header, text="", image=mark).pack(side="left")
+            ctk.CTkLabel(brand, text="", image=mark).pack(side="left", padx=(0, 10))
         else:
-            ctk.CTkLabel(header, text=t("app_title"), text_color=theme.TEXT,
-                         font=(theme.FONT_BRAND, 22)).pack(side="left")
+            ctk.CTkLabel(brand, text=t("app_title"), text_color=theme.TEXT,
+                         font=(theme.FONT_DISPLAY, 17)).pack(side="left", padx=(0, 10))
+        for part in (brand, *brand.winfo_children()):
+            part.bind("<Button-1>", lambda _e: self._show_view("home"), add="+")
+            part.bind("<Enter>", lambda _e: brand.configure(fg_color=theme.SURFACE_HOVER), add="+")
+            part.bind("<Leave>", lambda _e: brand.configure(fg_color="transparent"), add="+")
+            part.configure(cursor="hand2")
 
-        chips = ctk.CTkFrame(header, fg_color="transparent")
-        chips.pack(side="right")
-        # labelled, not just an icon: this is where the Explorer menu and the
-        # hotkey are switched on, and an unlabelled icon hid that
+        # the engines used to report here, on every screen, to nobody; the only
+        # thing the header still offers is the way into settings
         settings_btn = ctk.CTkButton(
-            chips, text=t("nav_settings"), image=icons.icon("sliders", theme.TEXT_MUTED, 16),
-            compound="left", width=92, height=30, corner_radius=8, font=(theme.FONT_FAMILY, 12),
+            header, text=t("nav_settings"), image=icons.icon("sliders", theme.TEXT_MUTED, 15),
+            compound="left", width=92, height=30, corner_radius=2,
+            font=(theme.FONT_FAMILY, theme.SIZE_LABEL),
             command=lambda: self._show_view("settings"), **_ghost(),
         )
-        settings_btn.pack(side="right", padx=(8, 0))
-        Tooltip(settings_btn, lambda: t("settings_title"))
-        download_btn = ctk.CTkButton(
-            chips, text=t("nav_download"), image=icons.icon("save", theme.TEXT_MUTED, 16),
-            compound="left", width=110, height=30, corner_radius=8, font=(theme.FONT_FAMILY, 12),
-            command=lambda: self._show_view("download"), **_ghost(),
-        )
-        download_btn.pack(side="right", padx=(8, 0))
-        Tooltip(download_btn, lambda: t("dl_title"))
-        self.chip_lo = ctk.CTkButton(
-            chips, text=t("engine_libreoffice_name"), image=icons.dot(theme.TEXT_MUTED), compound="left",
-            width=112, height=30, corner_radius=8, font=(theme.FONT_FAMILY, 12),
-            command=lambda: self._show_view("engines"), **_ghost(),
-        )
-        self.chip_lo.pack(side="right")
-        self.chip_ffmpeg = ctk.CTkButton(
-            chips, text=t("engine_ffmpeg_name"), image=icons.dot(theme.TEXT_MUTED), compound="left",
-            width=92, height=30, corner_radius=8, font=(theme.FONT_FAMILY, 12),
-            command=lambda: self._show_view("engines"), **_ghost(),
-        )
-        self.chip_ffmpeg.pack(side="right", padx=(0, 2))
+        settings_btn.pack(side="right")
 
         # one line runs the whole width: the cut under the header, and the
         # progress of a batch while one is running
@@ -341,24 +333,23 @@ class App(dnd.DndWindow):
         body.grid_columnconfigure(0, weight=1)
         body.grid_rowconfigure(0, weight=1)
 
+        self.home_view = ctk.CTkFrame(body, fg_color="transparent")
         self.main_view = ctk.CTkFrame(body, fg_color="transparent")
-        self.engines_view = ctk.CTkFrame(body, fg_color="transparent")
-        self.settings_view = SettingsView(body, lambda: self._show_view("main"))
-        self.download_view = DownloadView(body, lambda: self._show_view("main"),
-                                          on_engine_change=lambda: self._refresh_engine_status())
-        for view in (self.main_view, self.engines_view, self.settings_view, self.download_view):
+        self.settings_view = SettingsView(body, lambda: self._show_view("home"))
+        self.download_view = DownloadView(body, lambda: self._show_view("home"))
+        for view in (self.home_view, self.main_view, self.settings_view, self.download_view):
             view.grid(row=0, column=0, sticky="nsew")
 
+        self._build_home(self.home_view)
         self._build_main(self.main_view)
-        self._build_engines(self.engines_view)
-        self._show_view("main")
+        self._show_view("home")
 
     def _show_view(self, name: str) -> None:
         if self._view == "settings" and name != "settings":
             self.settings_view.on_hide()  # stop polling the background agent
         changed = self._view != name
         self._view = name
-        view = {"engines": self.engines_view, "settings": self.settings_view,
+        view = {"home": self.home_view, "settings": self.settings_view,
                 "download": self.download_view}.get(name, self.main_view)
         view.tkraise()
         if changed:
@@ -377,19 +368,25 @@ class App(dnd.DndWindow):
 
         toolbar = ctk.CTkFrame(mv, fg_color="transparent")
         toolbar.grid(row=0, column=0, sticky="ew")
+        ctk.CTkButton(
+            toolbar, text=t("back"), image=icons.icon("chevron_left", theme.TEXT_MUTED, 15),
+            compound="left", width=74, height=38, corner_radius=2,
+            font=(theme.FONT_FAMILY, theme.SIZE_LABEL),
+            command=lambda: self._show_view("home"), **_ghost(),
+        ).pack(side="left", padx=(0, 10))
         self.add_files_btn = ctk.CTkButton(
             toolbar, text=t("btn_add_files"), command=self._add_files, width=124, height=38,
-            corner_radius=10, font=(theme.FONT_STRONG, 13),
+            corner_radius=2, font=(theme.FONT_MEDIUM, 13),
         )
         self.add_files_btn.pack(side="left", padx=(0, 8))
         self.add_folder_btn = ctk.CTkButton(
             toolbar, text=t("btn_add_folder"), command=self._add_folder, width=124, height=38,
-            corner_radius=10, font=(theme.FONT_STRONG, 13), **_secondary(),
+            corner_radius=2, font=(theme.FONT_MEDIUM, 13), **_secondary(),
         )
         self.add_folder_btn.pack(side="left")
         self.clear_btn = ctk.CTkButton(
             toolbar, text=t("btn_clear_list"), command=self._clear_all, height=38, width=120,
-            corner_radius=10, font=(theme.FONT_FAMILY, 12), **_ghost(),
+            corner_radius=2, font=(theme.FONT_FAMILY, 12), **_ghost(),
         )
 
         # list-level information and the one list-level control
@@ -401,9 +398,9 @@ class App(dnd.DndWindow):
         self.summary_lbl.pack(side="left", padx=(2, 0))
         # the control names its own action, so it needs no label beside it
         self.bulk_menu = ctk.CTkOptionMenu(
-            self.list_header, values=["-"], width=136, height=28, corner_radius=6,
-            fg_color=theme.INK_RAISED, button_color=theme.INK_RAISED, button_hover_color=theme.INK_HOVER,
-            text_color=theme.TEXT, dropdown_fg_color=theme.INK_RAISED, dropdown_hover_color=theme.INK_HOVER,
+            self.list_header, values=["-"], width=136, height=28, corner_radius=2,
+            fg_color=theme.SURFACE, button_color=theme.SURFACE, button_hover_color=theme.SURFACE_HOVER,
+            text_color=theme.TEXT, dropdown_fg_color=theme.SURFACE, dropdown_hover_color=theme.SURFACE_HOVER,
             dropdown_text_color=theme.TEXT, font=(theme.FONT_FAMILY, theme.SIZE_LABEL),
             dropdown_font=(theme.FONT_FAMILY, theme.SIZE_LABEL),
             command=self._apply_bulk,
@@ -411,17 +408,17 @@ class App(dnd.DndWindow):
         self.bulk_menu.pack(side="right")
 
         # the ledger starts under its own heading rule
-        self.list_rule = tk.Frame(mv, height=1, bg=theme.RULE, bd=0, highlightthickness=0)
+        self.list_rule = Hairline(mv)
 
         # The border is the drag-over affordance: invisible until a drag enters.
         self.drop_zone = ctk.CTkFrame(
-            mv, fg_color="transparent", border_width=2, border_color=theme.INK, corner_radius=14,
+            mv, fg_color="transparent", border_width=2, border_color=theme.BG, corner_radius=2,
         )
         self.drop_zone.grid(row=3, column=0, sticky="nsew")
 
         self.scroll = ctk.CTkScrollableFrame(
             self.drop_zone, fg_color="transparent", scrollbar_button_color=theme.RULE,
-            scrollbar_button_hover_color=theme.CHAMPAGNE_DIM,
+            scrollbar_button_hover_color=theme.MARK,
         )
         self.scroll.pack(fill="both", expand=True, padx=2, pady=2)
         self.scroll.grid_columnconfigure(0, weight=1)
@@ -430,7 +427,7 @@ class App(dnd.DndWindow):
         self.empty_frame.grid(row=0, column=0, pady=(48, 0))
 
         self.more_btn = ctk.CTkButton(
-            self.scroll, text="", command=self._show_more, height=34, corner_radius=10, **_secondary(),
+            self.scroll, text="", command=self._show_more, height=34, corner_radius=2, **_secondary(),
         )
 
         footer = ctk.CTkFrame(mv, fg_color="transparent")
@@ -439,18 +436,18 @@ class App(dnd.DndWindow):
         # the destination is secondary: its name is enough here, and the full
         # path is one hover away, instead of spending a line of the footer on it
         self.out_dir_btn = ctk.CTkButton(
-            footer, text="", height=30, corner_radius=6, anchor="w", compound="left",
+            footer, text="", height=30, corner_radius=2, anchor="w", compound="left",
             image=icons.icon("folder", theme.TEXT_MUTED, 15),
             font=(theme.FONT_FAMILY, theme.SIZE_LABEL), command=self._choose_out_dir, **_ghost(),
         )
         self.out_dir_btn.grid(row=0, column=0, sticky="w")
 
         self.save_ready_btn = ctk.CTkButton(
-            footer, text="", width=210, height=42, corner_radius=10, font=(theme.FONT_STRONG, 13),
+            footer, text="", width=210, height=42, corner_radius=2, font=(theme.FONT_MEDIUM, 13),
             command=self._download_all, **_secondary(),
         )
         self.primary_btn = ctk.CTkButton(
-            footer, text=t("convert"), width=190, height=42, corner_radius=10, font=(theme.FONT_STRONG, 14),
+            footer, text=t("convert"), width=190, height=42, corner_radius=2, font=(theme.FONT_MEDIUM, 14),
             command=self._start_conversion,
         )
         self.primary_btn.grid(row=0, column=3)
@@ -465,7 +462,7 @@ class App(dnd.DndWindow):
         box = ctk.CTkFrame(parent, fg_color="transparent")
         ctk.CTkLabel(box, text="", image=icons.drop_hero(62)).pack(pady=(0, 18))
         ctk.CTkLabel(
-            box, text=t("empty_title"), text_color=theme.TEXT, font=(theme.FONT_STRONG, 16),
+            box, text=t("empty_title"), text_color=theme.TEXT, font=(theme.FONT_MEDIUM, 16),
         ).pack()
         ctk.CTkLabel(
             box, text=t("empty_formats"), text_color=theme.TEXT_MUTED,
@@ -473,35 +470,54 @@ class App(dnd.DndWindow):
         ).pack(pady=(10, 0))
         return box
 
-    # ---------------------------------------------------------- engines view
-    def _build_engines(self, ev) -> None:
-        ev.grid_columnconfigure(0, weight=1)
-        views.screen_header(ev, t("engines_title"), lambda: self._show_view("main"))
+    # ------------------------------------------------------------ home view
+    def _build_home(self, hv) -> None:
+        """Two fields, one grid, one rule between them: the two things the app does.
 
-        panel = ctk.CTkFrame(ev, fg_color="transparent")
-        panel.grid(row=2, column=0, sticky="new")
-        panel.grid_columnconfigure(0, weight=1)
+        Dropping files anywhere here is the third way in, and the most direct
+        one -- it skips the choice entirely and goes straight to the list.
+        """
+        hv.grid_columnconfigure((0, 1), weight=1, uniform="half")
+        hv.grid_rowconfigure(0, weight=1)
 
-        self.ffmpeg_status_lbl, self.ffmpeg_btn = self._engine_row(
-            panel, 0, t("engine_ffmpeg_name"), t("engine_ffmpeg_meta"), self._install_ffmpeg)
-        self.docs_status_lbl, _ = self._engine_row(
-            panel, 1, t("engine_docs_name"), t("engine_docs_meta"), None)
-        self.lo_status_lbl, self.lo_btn = self._engine_row(
-            panel, 2, t("engine_libreoffice_name"), t("engine_libreoffice_meta"),
-            self._install_libreoffice, last=True)
+        self.home_convert = self._home_field(
+            hv, 0, t("home_convert_title"), t("home_convert_meta"), t("empty_formats"),
+            lambda: self._show_view("convert"))
+        self.home_download = self._home_field(
+            hv, 1, t("home_download_title"), t("home_download_meta"), t("dl_intro"),
+            lambda: self._show_view("download"))
 
-    def _engine_row(self, parent, grid_row: int, title: str, meta: str, command, last: bool = False) -> tuple:
-        """Same shape as a file row: what it is, what it is for, where it stands."""
-        row = views.LedgerRow(parent, title, meta, last=last)
-        row.grid(row=grid_row, column=0, sticky="ew")
-        holder = row.trailing()
-        status = views.status_label(holder)
-        status.pack(side="left", padx=(0, 20))
-        btn = None
-        if command is not None:  # the built-in engine has nothing to install
-            btn = views.action_button(holder, command)
-            btn.pack(side="left")
-        return status, btn
+    def _home_field(self, parent, column: int, title: str, lead: str, formats: str, command):
+        field = ctk.CTkFrame(parent, fg_color="transparent", corner_radius=0,
+                             border_width=1, border_color=theme.RULE)
+        field.grid(row=0, column=column, sticky="nsew", padx=(0, 18) if column == 0 else (0, 0))
+        field.grid_columnconfigure(0, weight=1)
+        field.grid_rowconfigure((0, 4), weight=1)
+
+        heading = surface.heading(field, title, theme.SIZE_DISPLAY, theme.TEXT, tracking=-0.01)
+        heading.grid(row=1, column=0, padx=34, pady=(0, 14))
+        lead_lbl = ctk.CTkLabel(field, text=lead, text_color=theme.TEXT,
+                                font=(theme.FONT_FAMILY, theme.SIZE_BODY))
+        lead_lbl.grid(row=2, column=0, padx=34)
+        formats_lbl = ctk.CTkLabel(field, text=formats, text_color=theme.TEXT_MUTED, wraplength=320,
+                                   justify="center", font=(theme.FONT_FAMILY, theme.SIZE_META))
+        formats_lbl.grid(row=3, column=0, padx=34, pady=(10, 0))
+
+        # the whole field is the control, so every part of it answers
+        def enter(_e=None) -> None:
+            motion.fade(field, "border_color", theme.RULE, theme.TEXT, motion.FEEDBACK)
+            field.configure(fg_color=theme.SURFACE)
+
+        def leave(_e=None) -> None:
+            motion.fade(field, "border_color", theme.TEXT, theme.RULE, motion.STATE)
+            field.configure(fg_color="transparent")
+
+        for part in (field, heading, lead_lbl, formats_lbl):
+            part.bind("<Enter>", enter, add="+")
+            part.bind("<Leave>", leave, add="+")
+            part.bind("<Button-1>", lambda _e: command(), add="+")
+            part.configure(cursor="hand2")
+        return field
 
     # ---------------------------------------------------------------- list
     def _add_paths(self, paths: list[str]) -> None:
@@ -530,7 +546,7 @@ class App(dnd.DndWindow):
 
         self._note = t("skipped_files", count=skipped) if skipped else ""
         if added:
-            self._show_view("main")
+            self._show_view("convert")
             self._materialize_next()
         self._refresh_ui_state()
 
@@ -566,8 +582,8 @@ class App(dnd.DndWindow):
 
     def _sync_empty_state(self) -> None:
         # an empty list has nothing to scroll, so its scrollbar shouldn't be drawn either
-        track = theme.RULE if self.jobs else theme.INK
-        self.scroll._scrollbar.configure(button_color=track, button_hover_color=track if not self.jobs else theme.CHAMPAGNE_DIM)
+        track = theme.RULE if self.jobs else theme.BG
+        self.scroll._scrollbar.configure(button_color=track, button_hover_color=track if not self.jobs else theme.MARK)
         if self.jobs:
             self.empty_frame.grid_forget()
         else:
@@ -600,8 +616,8 @@ class App(dnd.DndWindow):
             self._refresh_ui_state()
 
         def strike(t: float) -> None:
-            row.name_lbl.configure(text_color=motion.mix(theme.TEXT, theme.INK, t))
-            row.meta_lbl.configure(text_color=motion.mix(theme.TEXT_MUTED, theme.INK, t))
+            row.name_lbl.configure(text_color=motion.mix(theme.now(theme.TEXT), theme.now(theme.BG), t))
+            row.meta_lbl.configure(text_color=motion.mix(theme.now(theme.TEXT_MUTED), theme.now(theme.BG), t))
 
         self._note = ""
         motion.tween(row, motion.FEEDBACK, strike, key="strike", done=gone)
@@ -673,7 +689,7 @@ class App(dnd.DndWindow):
 
     # ------------------------------------------------------------ drag & drop
     def _set_drop_highlight(self, on: bool) -> None:
-        start, end = (theme.INK, theme.CHAMPAGNE) if on else (theme.CHAMPAGNE, theme.INK)
+        start, end = (theme.BG, theme.ACTION) if on else (theme.ACTION, theme.BG)
         motion.fade(self.drop_zone, "border_color", start, end,
                     motion.FEEDBACK if on else motion.STATE)
 
@@ -772,7 +788,10 @@ class App(dnd.DndWindow):
                 text_color=motion.mix(start["text_color"], target["text_color"], t),
             )
 
-        motion.tween(self.primary_btn, motion.STATE, step, key="tone")
+        def settle() -> None:  # back to the tokens, so a theme change still reaches it
+            self.primary_btn.configure(fg_color=target["fg_color"], text_color=target["text_color"])
+
+        motion.tween(self.primary_btn, motion.STATE, step, key="tone", done=settle)
 
     def _refresh_footer(self) -> None:
         """One primary action at a time: convert -> (progress) -> save."""
@@ -895,67 +914,9 @@ class App(dnd.DndWindow):
             self._note = t("summary_result", done=done, failed=failed)
             self._refresh_ui_state()
             self.spine.finish()  # the one moment the interface is allowed to be noticed
-        elif kind == "engine_status":
-            self._refresh_engine_status()
-        elif kind == "text_status":
-            _, target, text = item
-            (self.ffmpeg_status_lbl if target == "ffmpeg" else self.lo_status_lbl).configure(text=text)
         elif kind == "error_popup":
             _, title, text = item
             messagebox.showerror(title, text)
-
-    # ------------------------------------------------------------- engines
-    def _set_engine_ui(self, ready: bool, status_lbl, action_btn, chip, ready_text: str, idle_text: str,
-                       missing_label: str, missing_colour: str) -> None:
-        colour = theme.EMERALD_TEXT if ready else missing_colour
-        status_lbl.configure(
-            text="  " + (t("engine_ready") if ready else missing_label),
-            text_color=colour, image=icons.dot(colour),
-        )
-        chip.configure(image=icons.dot(colour))
-        action_btn.configure(text=ready_text if ready else idle_text)
-
-    def _refresh_engine_status(self) -> None:
-        # FFmpeg is needed for any video/audio job, so absence is a warning.
-        self._set_engine_ui(
-            ffmpeg_manager.is_ready(), self.ffmpeg_status_lbl, self.ffmpeg_btn, self.chip_ffmpeg,
-            t("engine_recheck"), t("engine_download"), t("engine_not_ready"), theme.WARNING)
-        # LibreOffice is optional: not having it is a normal state, not a problem to flag.
-        self._set_engine_ui(
-            libreoffice_manager.is_ready(), self.lo_status_lbl, self.lo_btn, self.chip_lo,
-            t("engine_recheck"), t("engine_install"), t("engine_optional_missing"), theme.TEXT_MUTED)
-        has_browser = docs.find_browser() is not None
-        colour = theme.EMERALD_TEXT if has_browser else theme.WARNING
-        self.docs_status_lbl.configure(
-            text="  " + t("engine_docs_status" if has_browser else "engine_docs_status_nobrowser"),
-            text_color=colour, image=icons.dot(colour))
-
-    def _install_ffmpeg(self) -> None:
-        self.ffmpeg_btn.configure(state="disabled")
-
-        def status_cb(text: str) -> None:
-            self._ui_queue.put(("text_status", "ffmpeg", text))
-
-        def worker():
-            try:
-                ffmpeg_manager.ensure_ffmpeg(status_cb)
-            except Exception as exc:  # noqa: BLE001
-                status_cb(f"{t('ffmpeg_download_failed_title')}: {exc}")
-                self._ui_queue.put(("error_popup", t("ffmpeg_download_failed_title"), str(exc)))
-            self._ui_queue.put(("engine_status",))
-            self.ffmpeg_btn.configure(state="normal")
-
-        threading.Thread(target=worker, daemon=True).start()
-
-    def _install_libreoffice(self) -> None:
-        if libreoffice_manager.is_ready():
-            self._refresh_engine_status()
-            messagebox.showinfo(t("app_title"), t("libreoffice_already_ready"))
-            return
-
-        libreoffice_manager.open_download_page()
-        self.lo_btn.configure(text=t("engine_recheck"))
-        messagebox.showinfo(t("libreoffice_setup_title"), t("libreoffice_setup_body"))
 
 
 def run() -> None:

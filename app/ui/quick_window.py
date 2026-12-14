@@ -16,14 +16,13 @@ import tkinter as tk
 from pathlib import Path
 
 import customtkinter as ctk
-from PIL import Image
-
 from app.core import formats
 from app.core.converter_registry import convert_file
 from app.core.job import Job, STATUS_PENDING, STATUS_CONVERTING, STATUS_DONE, STATUS_ERROR
 from app.i18n import t
 from app.shell import winmsg
 from app.ui import chrome, dnd, icons, motion, theme
+from app.ui.surface import Hairline
 from app.ui.textfit import fit_text
 from app.ui.tooltip import Tooltip
 from app.utils.paths import assets_dir, staging_dir
@@ -33,25 +32,25 @@ MAX_ROWS = 6  # beyond this the list summarises instead of growing the window
 
 
 def _primary() -> dict:
-    return dict(fg_color=theme.CHAMPAGNE, hover_color=theme.CHAMPAGNE_HOVER, text_color=theme.INK,
+    return dict(fg_color=theme.ACTION, hover_color=theme.ACTION_HOVER, text_color=theme.BG,
                 text_color_disabled=theme.TEXT_MUTED, border_width=0)
 
 
 def _dimmed() -> dict:
     """A primary button with nothing to do: present, but not inviting a click."""
-    return dict(fg_color=theme.INK_HOVER, hover_color=theme.INK_HOVER, text_color=theme.TEXT_MUTED,
+    return dict(fg_color=theme.SURFACE_HOVER, hover_color=theme.SURFACE_HOVER, text_color=theme.TEXT_MUTED,
                 text_color_disabled=theme.TEXT_MUTED, border_width=0)
 
 
 def _ghost() -> dict:
-    return dict(fg_color="transparent", hover_color=theme.INK_HOVER, text_color=theme.TEXT_MUTED,
+    return dict(fg_color="transparent", hover_color=theme.SURFACE_HOVER, text_color=theme.TEXT_MUTED,
                 text_color_disabled=theme.TEXT_MUTED, border_width=0)
 
 
 def _menu_colours() -> dict:
-    return dict(fg_color=theme.INK_HOVER, button_color=theme.INK_HOVER, button_hover_color=theme.INK_LINE,
-                text_color=theme.TEXT, dropdown_fg_color=theme.INK_RAISED,
-                dropdown_hover_color=theme.INK_HOVER, dropdown_text_color=theme.TEXT,
+    return dict(fg_color=theme.SURFACE_HOVER, button_color=theme.SURFACE_HOVER, button_hover_color=theme.RULE,
+                text_color=theme.TEXT, dropdown_fg_color=theme.SURFACE,
+                dropdown_hover_color=theme.SURFACE_HOVER, dropdown_text_color=theme.TEXT,
                 font=(theme.FONT_FAMILY, 11), dropdown_font=(theme.FONT_FAMILY, 11))
 
 
@@ -78,7 +77,7 @@ class QuickRow(ctk.CTkFrame):
         self.grid_columnconfigure(0, weight=1)
 
         self.name_lbl = ctk.CTkLabel(self, text=self._full_name, anchor="w", text_color=theme.TEXT,
-                                     font=(theme.FONT_STRONG, theme.SIZE_LABEL))
+                                     font=(theme.FONT_MEDIUM, theme.SIZE_LABEL))
         self.name_lbl.grid(row=0, column=0, sticky="ew", padx=(2, 8), pady=(7, 0))
         self.status_lbl = ctk.CTkLabel(self, text="", anchor="w", text_color=theme.TEXT_MUTED,
                                        font=(theme.FONT_FAMILY, theme.SIZE_META))
@@ -86,18 +85,18 @@ class QuickRow(ctk.CTkFrame):
 
         targets = formats.targets_for(job.src_ext)
         self.target_menu = ctk.CTkOptionMenu(
-            self, values=targets or ["-"], width=70, height=26, corner_radius=6,
+            self, values=targets or ["-"], width=70, height=26, corner_radius=2,
             command=lambda value: on_retarget(job, value), **_menu_colours())
         if job.target_ext in targets:
             self.target_menu.set(job.target_ext)
         self.target_menu.grid(row=0, column=1, rowspan=2, padx=(0, 4))
 
         self.remove_btn = ctk.CTkButton(self, text="", image=icons.icon("close", theme.MARK, 12),
-                                        width=24, height=24, corner_radius=6, **_ghost(),
+                                        width=24, height=24, corner_radius=2, **_ghost(),
                                         command=lambda: on_remove(self))
         self.remove_btn.grid(row=0, column=2, rowspan=2, padx=(0, 2))
 
-        tk.Frame(self, height=1, bg=theme.RULE, bd=0, highlightthickness=0).grid(
+        Hairline(self).grid(
             row=2, column=0, columnspan=3, sticky="ew")
 
         self.name_lbl.bind("<Configure>", lambda _e: self._refit())
@@ -118,12 +117,12 @@ class QuickRow(ctk.CTkFrame):
     def refresh(self) -> None:
         job = self.job
         if job.status == STATUS_CONVERTING:
-            text, colour = t("status_converting"), theme.CHAMPAGNE_DIM
+            text, colour = t("status_converting"), theme.MARK
         elif job.status == STATUS_DONE:
-            text, colour = f"→ {job.target_ext.upper()}", theme.EMERALD_TEXT
+            text, colour = f"→ {job.target_ext.upper()}", theme.TEXT
         elif job.status == STATUS_ERROR:
             first = (job.error or "").strip().splitlines()
-            text, colour = (first[0][:60] if first else t("status_error")), theme.ERROR
+            text, colour = (first[0][:60] if first else t("status_error")), theme.ALERT
         else:
             text, colour = job.src_ext.upper(), theme.TEXT_MUTED
         self.status_lbl.configure(text=text, text_color=colour)
@@ -142,7 +141,7 @@ class QuickWindow(dnd.DndWindow):
         self.title(t("quick_title"))
         self.geometry(f"{WIDTH}x{HEIGHT}")
         self.minsize(360, 380)
-        self.configure(fg_color=theme.INK)
+        self.configure(fg_color=theme.BG)
         self._set_icon()
 
         self.jobs: list[Job] = []
@@ -177,37 +176,36 @@ class QuickWindow(dnd.DndWindow):
 
         header = ctk.CTkFrame(self, fg_color="transparent")
         header.grid(row=0, column=0, sticky="ew", padx=16, pady=(13, 9))
-        logo = assets_dir() / "logo.png"
-        if logo.exists():
-            image = ctk.CTkImage(light_image=Image.open(logo), size=(24, 24))
-            ctk.CTkLabel(header, image=image, text="").pack(side="left", padx=(0, 8))
+        bolt = icons.logo_mark(theme.TEXT, 19)
+        if bolt is not None:
+            ctk.CTkLabel(header, image=bolt, text="").pack(side="left", padx=(0, 9))
         mark = icons.wordmark(t("app_title"), theme.TEXT, 15)
         if mark is not None:
             ctk.CTkLabel(header, text="", image=mark).pack(side="left")
         else:
             ctk.CTkLabel(header, text=t("app_title"), text_color=theme.TEXT,
-                         font=(theme.FONT_BRAND, 16)).pack(side="left")
+                         font=(theme.FONT_DISPLAY, 16)).pack(side="left")
         if self._on_open_main is not None:
             open_btn = ctk.CTkButton(header, text=t("quick_open_main"), width=92, height=26,
-                                     corner_radius=7, font=(theme.FONT_FAMILY, 11), **_ghost(),
+                                     corner_radius=2, font=(theme.FONT_FAMILY, 11), **_ghost(),
                                      command=self._open_main)
             open_btn.pack(side="right")
 
-        tk.Frame(self, height=1, bg=theme.RULE, bd=0, highlightthickness=0).grid(
+        Hairline(self).grid(
             row=0, column=0, sticky="sew", padx=0)
         self.drop_zone = ctk.CTkFrame(self, fg_color="transparent", border_width=2,
-                                      border_color=theme.INK, corner_radius=12)
+                                      border_color=theme.BG, corner_radius=2)
         self.drop_zone.grid(row=1, column=0, sticky="nsew", padx=14, pady=(4, 0))
         self.scroll = ctk.CTkScrollableFrame(self.drop_zone, fg_color="transparent",
-                                             scrollbar_button_color=theme.INK_LINE,
-                                             scrollbar_button_hover_color=theme.CHAMPAGNE_DIM)
+                                             scrollbar_button_color=theme.RULE,
+                                             scrollbar_button_hover_color=theme.MARK)
         self.scroll.pack(fill="both", expand=True, padx=2, pady=2)
         self.scroll.grid_columnconfigure(0, weight=1)
 
         self.empty = ctk.CTkFrame(self.scroll, fg_color="transparent")
         ctk.CTkLabel(self.empty, text="", image=icons.drop_hero(50)).pack(pady=(0, 14))
         ctk.CTkLabel(self.empty, text=t("quick_empty"), text_color=theme.TEXT,
-                     font=(theme.FONT_STRONG, theme.SIZE_BODY)).pack()
+                     font=(theme.FONT_MEDIUM, theme.SIZE_BODY)).pack()
         self.hint_lbl = ctk.CTkLabel(self.empty, text=self._hint_text(), text_color=theme.TEXT_MUTED,
                                      wraplength=250, justify="center", font=(theme.FONT_FAMILY, 11))
         self.hint_lbl.pack(pady=(5, 0))
@@ -220,11 +218,11 @@ class QuickWindow(dnd.DndWindow):
 
         self.bulk_row = ctk.CTkFrame(footer, fg_color="transparent")
         self.bulk_menu = ctk.CTkOptionMenu(self.bulk_row, values=["-"], width=128, height=26,
-                                           corner_radius=6, command=self._apply_bulk, **_menu_colours())
+                                           corner_radius=2, command=self._apply_bulk, **_menu_colours())
         self.bulk_menu.pack(side="left", padx=(2, 0))
 
-        self.primary_btn = ctk.CTkButton(footer, text="", height=40, corner_radius=10,
-                                         font=(theme.FONT_STRONG, 13), command=self._primary_action)
+        self.primary_btn = ctk.CTkButton(footer, text="", height=40, corner_radius=2,
+                                         font=(theme.FONT_MEDIUM, 13), command=self._primary_action)
         self.primary_btn.grid(row=1, column=0, sticky="ew", pady=(8, 0))
         motion.press(self.primary_btn)
         self.note_lbl = ctk.CTkLabel(footer, text="", text_color=theme.TEXT_MUTED,
@@ -240,7 +238,7 @@ class QuickWindow(dnd.DndWindow):
         self.hint_lbl.configure(text=self._hint_text())
 
     def _highlight(self, on: bool) -> None:
-        start, end = (theme.INK, theme.CHAMPAGNE) if on else (theme.CHAMPAGNE, theme.INK)
+        start, end = (theme.BG, theme.ACTION) if on else (theme.ACTION, theme.BG)
         motion.fade(self.drop_zone, "border_color", start, end,
                     motion.FEEDBACK if on else motion.STATE)
 
@@ -388,7 +386,7 @@ class QuickWindow(dnd.DndWindow):
             note = t("quick_dest_source")
         else:
             note = ""
-        self.note_lbl.configure(text=note, text_color=theme.ERROR if (failed and not self._converting
+        self.note_lbl.configure(text=note, text_color=theme.ALERT if (failed and not self._converting
                                                                      and not self._saved_dirs)
                                 else theme.TEXT_MUTED)
 
@@ -488,6 +486,16 @@ class QuickWindow(dnd.DndWindow):
             pass
 
 
+def saved_theme() -> str:
+    """The palette the user chose in the main window, so every surface agrees."""
+    try:
+        from app.shell import settings
+
+        return "light" if settings.load().get("theme") == "light" else "dark"
+    except Exception:  # noqa: BLE001 - not Windows, or nothing saved yet
+        return "dark"
+
+
 def run(paths: list[str]) -> None:
     """`--quick` with no agent behind it: one window, and closing it ends the process."""
     from app.shell import registry
@@ -498,7 +506,8 @@ def run(paths: list[str]) -> None:
         except OSError:
             pass
 
-    ctk.set_appearance_mode("dark")
+    theme.init()
+    theme.set_mode(saved_theme())
     window = QuickWindow(on_open_main=open_main)
     window.add_paths(paths)
     window.show()

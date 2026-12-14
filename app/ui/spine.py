@@ -22,20 +22,28 @@ HEIGHT = 2  # a 1px rule with a pixel of air beneath it
 
 class Spine(tk.Canvas):
     def __init__(self, master):
-        super().__init__(master, height=HEIGHT, highlightthickness=0, bd=0, bg=theme.INK)
+        super().__init__(master, height=HEIGHT, highlightthickness=0, bd=0, bg=theme.now(theme.BG))
+        theme.on_change(self._repaint)
         self._progress = 0.0
         self._pulse_at: float | None = None
         self._glow = 0.0
         self.bind("<Configure>", lambda _e: self._draw())
 
+    def _repaint(self) -> None:
+        try:
+            self.configure(bg=theme.now(theme.BG))
+            self._draw()
+        except tk.TclError:
+            theme.forget(self._repaint)
+
     # ------------------------------------------------------------- drawing
     def _draw(self) -> None:
         self.delete("all")
         width = max(1, self.winfo_width())
-        self.create_line(0, 1, width, 1, fill=theme.RULE, width=1)
+        self.create_line(0, 1, width, 1, fill=theme.now(theme.RULE), width=1)
 
         if self._progress > 0:
-            colour = motion.mix(theme.CHAMPAGNE_DIM, theme.CHAMPAGNE, self._glow)
+            colour = motion.mix(theme.now(theme.MARK), theme.now(theme.TEXT), self._glow)
             self.create_line(0, 1, max(1, width * self._progress), 1, fill=colour, width=1)
 
         if self._pulse_at is not None:
@@ -50,9 +58,9 @@ class Spine(tk.Canvas):
                 x2 = head - length * (near + 1 / segments)
                 if x1 < 0:
                     break
-                under = theme.CHAMPAGNE if self._progress > 0 else theme.RULE
+                under = theme.now(theme.TEXT if self._progress > 0 else theme.RULE)
                 self.create_line(max(0, x2), 1, x1, 1, width=1,
-                                 fill=motion.mix(theme.CHAMPAGNE_HOVER, under, near))
+                                 fill=motion.mix(theme.now(theme.TEXT), under, near))
 
     # -------------------------------------------------------------- states
     def set_progress(self, value: float, *, animate: bool = True) -> None:

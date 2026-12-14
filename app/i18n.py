@@ -182,6 +182,19 @@ _TR: dict[str, str] = {
     "tray_quick": "Hızlı pencere",
     "tray_open_main": "Triton'u aç",
     "tray_quit": "Çıkış",
+
+    # --- home and appearance ------------------------------------------------
+    "home_convert_title": "DOSYA DÖNÜŞTÜR",
+    "home_convert_meta": "Dosyaları buraya bırak",
+    "home_download_title": "VİDEO İNDİR",
+    "home_download_meta": "Linki yapıştır",
+    "section_appearance": "GÖRÜNÜM",
+    "section_windows": "WINDOWS",
+    "section_engines": "MOTORLAR",
+    "theme_name": "Tema",
+    "theme_desc": "Açık ve koyu zemin arasında geçiş",
+    "theme_dark": "Koyu",
+    "theme_light": "Açık",
 }
 
 _EN: dict[str, str] = {
@@ -346,6 +359,19 @@ _EN: dict[str, str] = {
     "tray_quick": "Quick window",
     "tray_open_main": "Open Triton",
     "tray_quit": "Quit",
+
+    # --- home and appearance ------------------------------------------------
+    "home_convert_title": "CONVERT FILES",
+    "home_convert_meta": "Drop files here",
+    "home_download_title": "DOWNLOAD VIDEO",
+    "home_download_meta": "Paste a link",
+    "section_appearance": "APPEARANCE",
+    "section_windows": "WINDOWS",
+    "section_engines": "ENGINES",
+    "theme_name": "Theme",
+    "theme_desc": "Switch between a light and a dark ground",
+    "theme_dark": "Dark",
+    "theme_light": "Light",
 }
 
 _STRINGS = {"tr": _TR, "en": _EN}

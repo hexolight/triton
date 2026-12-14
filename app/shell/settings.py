@@ -14,6 +14,7 @@ from typing import Any
 from app.utils.paths import app_data_dir
 
 DEFAULTS: dict[str, Any] = {
+    "theme": "dark",
     "context_menu": False,
     "hotkey_enabled": False,
     "hotkey": "ctrl+alt+t",

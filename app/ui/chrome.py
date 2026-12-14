@@ -51,9 +51,9 @@ def apply(window) -> None:
         dwm = ctypes.windll.dwmapi
         dwm.DwmSetWindowAttribute.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
         for key, value in (
-            (_CAPTION_COLOUR, _colorref(theme.INK)),
-            (_TEXT_COLOUR, _colorref(theme.TEXT_MUTED)),
-            (_BORDER_COLOUR, _colorref(theme.INK_LINE)),
+            (_CAPTION_COLOUR, _colorref(theme.now(theme.BG))),
+            (_TEXT_COLOUR, _colorref(theme.now(theme.TEXT_MUTED))),
+            (_BORDER_COLOUR, _colorref(theme.now(theme.RULE))),
             (_CORNER_PREFERENCE, _ROUND),
         ):
             data = ctypes.c_int(value)

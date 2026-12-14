@@ -15,11 +15,11 @@ import subprocess
 import sys
 import threading
 
-import customtkinter as ctk
 
 from app.i18n import t
 from app.shell import explorer, hotkeys, ipc, registry, settings
 from app.shell.winmsg import TrayAgent
+from app.ui import quick_window, theme
 from app.ui.quick_window import QuickWindow
 from app.utils.paths import assets_dir
 
@@ -56,7 +56,8 @@ class Agent:
     def __init__(self) -> None:
         self._requests: queue.Queue = queue.Queue()
         self._config = settings.load()
-        ctk.set_appearance_mode("dark")
+        theme.init()
+        theme.set_mode(quick_window.saved_theme())
         self.window = QuickWindow(
             on_hidden=lambda: None,  # hidden, not destroyed: the next hotkey reuses it
             hotkey_label=self._hotkey_label(),
