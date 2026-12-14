@@ -7,7 +7,9 @@ there is no Unicode glyph standing in for an icon.
 from __future__ import annotations
 
 import math
+import os
 from functools import lru_cache
+from pathlib import Path
 
 import customtkinter as ctk
 from PIL import Image, ImageDraw
@@ -42,6 +44,8 @@ _SHAPES: dict[str, list[list[tuple[float, float]]]] = {
     ],
     "alert": [_arc(12, 12, 9, 0, 360, 36), [(12, 7.5), (12, 13)], [(12, 16.6), (12, 16.7)]],
     "check": [[(5, 12.5), (10, 17.5), (19, 7)]],
+    "folder": [[(3.6, 18.6), (3.6, 6.4), (9.2, 6.4), (11.2, 9.1), (20.4, 9.1),
+                (20.4, 18.6), (3.6, 18.6)]],
     # two tracks with a handle each: settings, without borrowing a gear glyph
     "sliders": [
         [(4, 8.5), (20, 8.5)], _arc(15, 8.5, 2.7, 0, 360, 20),
@@ -86,20 +90,70 @@ def dot(colour: str, size: int = 10) -> ctk.CTkImage:
 
 
 @lru_cache(maxsize=None)
-def drop_hero(size: int = 72) -> ctk.CTkImage:
-    """Empty-state icon: a tinted disc with an arrow dropping into a tray."""
+def drop_hero(size: int = 62) -> ctk.CTkImage:
+    """The empty state, drawn in line rather than filled.
+
+    A disc behind the glyph is a button shape where there is no button; the
+    stroke on its own keeps the surface unbroken.
+    """
     px = size * 2
     big = px * _SS
     img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    draw.ellipse([0, 0, big - 1, big - 1], fill=_rgb(theme.EMERALD_SOFT) + (255,))
-    fill = _rgb(theme.CHAMPAGNE) + (255,)
-    # the "save" glyph, scaled to sit inside the disc with room around it
-    inner = big * 0.56
-    offset = (big - inner) / 2
-    unit = inner / 24
+    unit = big / 24
+    fill = _rgb(theme.CHAMPAGNE_DIM) + (255,)
     for pts in _SHAPES["save"]:
-        shifted = [(x + offset / unit, y + offset / unit) for x, y in pts]
-        _stroke(draw, shifted, unit, 2.3 * unit, fill)
+        _stroke(draw, pts, unit, 1.5 * unit, fill)
     img = img.resize((px, px), Image.LANCZOS)
     return ctk.CTkImage(light_image=img, dark_image=img, size=(size, size))
+
+
+_BRAND_FONTS = ("georgia.ttf", "Georgia.ttf", "times.ttf")
+
+
+def _brand_font(px: int):
+    from PIL import ImageFont
+
+    for name in _BRAND_FONTS:
+        for folder in (Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts",):
+            path = folder / name
+            if path.exists():
+                try:
+                    return ImageFont.truetype(str(path), px)
+                except OSError:
+                    continue
+    return None
+
+
+@lru_cache(maxsize=None)
+def wordmark(text: str, colour: str, size: int = 18, tracking: float = 0.16) -> ctk.CTkImage | None:
+    """The product name drawn letter by letter, so the spacing is ours.
+
+    Tk fonts have no tracking, and the name carries the whole identity in a
+    window with no other display type, so it is set here instead: small caps
+    height, wide even spacing, the look of a plate rather than a heading.
+    Returns None where the brand face is unavailable, and the caller falls
+    back to an ordinary label.
+    """
+    font = _brand_font(size * _SS)
+    if font is None:
+        return None
+    letters = list(text.upper())
+    gap = size * _SS * tracking
+    widths = [font.getbbox(ch)[2] - font.getbbox(ch)[0] for ch in letters]
+    ascent, descent = font.getmetrics()
+    width = round(sum(widths) + gap * (len(letters) - 1)) + 2 * _SS
+    height = ascent + descent
+
+    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    x = float(_SS)
+    for ch, advance in zip(letters, widths):
+        draw.text((x - font.getbbox(ch)[0], 0), ch, font=font, fill=_rgb(colour) + (255,))
+        x += advance + gap
+
+    box = img.getbbox() or (0, 0, width, height)
+    img = img.crop(box)
+    final = (max(1, round(img.width / _SS)), max(1, round(img.height / _SS)))
+    img = img.resize(final, Image.LANCZOS)
+    return ctk.CTkImage(light_image=img, dark_image=img, size=final)

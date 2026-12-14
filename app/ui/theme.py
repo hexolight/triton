@@ -1,4 +1,9 @@
-"""Design tokens. Emerald ink surfaces, champagne as the single action colour.
+"""Design tokens.
+
+Triton is drawn as an engraved instrument: one unbroken ink field, structure
+cut into it with hairlines and type rather than stacked out of cards. Fills are
+for hover and for the single live action; everything else is a rule, a weight,
+or a space.
 
 Champagne is reserved for the one thing the user should do next (the primary
 button, the save action, progress). Emerald only ever means "ready"; terracotta
@@ -12,6 +17,8 @@ INK = "#08130F"            # window
 INK_RAISED = "#0E1E17"     # list rows
 INK_HOVER = "#142A21"      # secondary controls, hover
 INK_LINE = "#1F3A2E"       # hairlines, scrollbar, progress track
+RULE = "#1D3528"           # the cut between rows: visible, never a border
+MARK = "#4C7A65"           # quiet marks that are still controls or still carry meaning
 
 # champagne
 CHAMPAGNE = "#E9D8A6"
@@ -34,6 +41,13 @@ WARNING = "#D9A441"
 FONT_FAMILY = "Segoe UI"
 FONT_STRONG = "Segoe UI Semibold"
 FONT_BRAND = "Georgia"
+
+# One family, a tight 1.15 ratio: a tool has many type roles and wide contrast
+# between them reads as noise, not hierarchy.
+SIZE_TITLE = 17   # the name of a screen
+SIZE_BODY = 13    # a file name, a control that carries the action
+SIZE_LABEL = 12   # ordinary controls and labels
+SIZE_META = 11    # format, size, status
 
 STATUS_COLORS = {
     STATUS_PENDING: TEXT_MUTED,

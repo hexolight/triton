@@ -22,34 +22,28 @@ if LANG not in ("tr", "en"):
 
 _TR: dict[str, str] = {
     "app_title": "Triton",
-    "app_tagline": "yerel dosya dönüştürücü",
 
     # toolbar and list
     "btn_add_files": "Dosya ekle",
     "btn_add_folder": "Klasör ekle",
     "btn_clear_list": "Listeyi temizle",
     "empty_title": "Dosyaları buraya bırak",
-    "empty_hint": "ya da yukarıdan dosya veya klasör ekle",
     "empty_formats": "MP4 · MP3 · WAV · JPG · PNG · PDF · DOCX · PPTX · XLSX …",
     "file_count_one": "{count} dosya",
     "file_count_other": "{count} dosya",
     "skipped_files": "{count} atlandı (desteklenmiyor ya da zaten ekli)",
-    "bulk_label": "Hepsini şuna çevir",
-    "bulk_placeholder": "biçim seç",
+    "bulk_placeholder": "Hepsini çevir",
     "bulk_applied": "{applied}/{total} dosya {fmt} olarak ayarlandı",
     "show_more": "{step} dosya daha göster ({hidden} gizli)",
     "tooltip_remove": "Listeden kaldır",
 
     # row status
-    "status_pending": "Bekliyor",
     "status_converting": "Dönüştürülüyor…",
     "status_save": "Kaydet",
     "status_error": "Hata",
     "conversion_error_title": "Dönüştürme hatası — {name}",
 
     # footer
-    "save_folder_label": "Kaydetme klasörü",
-    "change": "Değiştir",
     "convert": "Dönüştür",
     "convert_n": "Dönüştür ({count})",
     "converting_progress": "Dönüştürülüyor {done}/{total}",
@@ -62,21 +56,16 @@ _TR: dict[str, str] = {
     "engines_title": "Dönüştürme motorları",
     "back": "Geri",
     "engine_ffmpeg_name": "FFmpeg",
-    "engine_ffmpeg_desc": "Video ve ses dönüşümleri için. Yalnızca uygulamanın "
-        "kendi klasörüne indirilir, sisteme kurulmaz.",
+    "engine_ffmpeg_meta": "Video ve ses  ·  sisteme kurulmaz",
     "engine_docs_name": "Belge motoru",
-    "engine_docs_desc": "Word, Excel, PowerPoint, ODT ve metin dosyalarını PDF'e "
-        "çevirir; PDF'i Edge veya Chrome ile basar. Metin, tablo ve görseller "
-        "korunur; sayfa düzeni, üst/alt bilgi ve özel yazı tipleri birebir korunmaz.",
-    "engine_docs_status": "Dahili, kurulum gerekmez",
-    "engine_docs_status_nobrowser": "Edge veya Chrome bulunamadı, yalnızca metin tabanlı belgeler",
+    "engine_docs_meta": "Word · Excel · PowerPoint · ODT → PDF",
+    "engine_docs_status": "Dahili",
+    "engine_docs_status_nobrowser": "Edge veya Chrome yok",
     "engine_libreoffice_name": "LibreOffice",
-    "engine_libreoffice_desc": "İsteğe bağlı. Eski .doc, .ppt, .rtf, .odp, .ods "
-        "biçimleri ve Office biçimleri arası dönüşümler için; sayfa düzenini "
-        "en sadık koruyan motor. Yaklaşık 700 MB yer kaplar.",
+    "engine_libreoffice_meta": "Eski biçimler  ·  isteğe bağlı  ·  ≈700 MB",
     "engine_ready": "Hazır",
     "engine_not_ready": "Kurulu değil",
-    "engine_optional_missing": "Kurulu değil · isteğe bağlı",
+    "engine_optional_missing": "Kurulu değil",
     "engine_recheck": "Yeniden kontrol et",
     "engine_download": "İndir",
     "engine_install": "Kur",
@@ -126,9 +115,7 @@ _TR: dict[str, str] = {
 
     # video download
     "dl_title": "Video indir",
-    "dl_intro": "YouTube, Instagram, TikTok ve daha birçok siteden linki yapıştırıp istediğin "
-        "kalitede indir. Görüntü ve ses Triton'un FFmpeg'i ile tek MP4'te birleştirilir.",
-    "dl_link_label": "Link",
+    "dl_intro": "YouTube · Instagram · TikTok",
     "dl_link_placeholder": "https://…",
     "dl_paste": "Yapıştır",
     "dl_quality_label": "Kalite",
@@ -142,8 +129,7 @@ _TR: dict[str, str] = {
     "dl_quality_audio": "Sadece ses (MP3)",
     "dl_cookies_label": "Tarayıcı oturumu",
     "dl_cookies_none": "Kullanma",
-    "dl_cookies_hint": "Üyelere özel, gizli ya da giriş isteyen videolar için oturum açık olduğun "
-        "tarayıcıyı seç. Triton yalnızca hesabının zaten izleyebildiği videoları indirebilir.",
+    "dl_cookies_hint": "Giriş isteyen videolar için",
     "dl_button": "İndir",
     "dl_button_busy": "İndiriliyor…",
     "dl_status_idle": "Linki yapıştır ve İndir'e bas.",
@@ -162,23 +148,18 @@ _TR: dict[str, str] = {
     "dl_err_unsupported": "Bu link desteklenmiyor. Videonun kendi sayfasının linkini yapıştırdığından emin ol.",
     "dl_err_network": "Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.",
     "settings_title": "Windows entegrasyonu",
-    "settings_intro": "Triton'u dosyaların yanına taşı: Explorer'da sağ tık menüsü ve "
-        "her yerde çalışan bir kısayol.",
     "ctx_menu_label": "Triton ile dönüştür",
     "ctx_menu_name": "Sağ tık menüsü",
-    "ctx_menu_desc": "Explorer'da bir dosyaya sağ tıkladığında «Triton ile dönüştür» çıkar. "
-        "Windows 11'de klasik menüde durur: sağ tık → Daha fazla seçenek göster (ya da Shift+sağ tık).",
+    "ctx_menu_desc": "Windows 11'de «Daha fazla seçenek göster» altında",
     "hotkey_name": "Hızlı pencere kısayolu",
-    "hotkey_desc": "Kısayola bastığında küçük Triton penceresi açılır. Explorer'da seçili "
-        "dosyalar varsa doğrudan içine düşer, yoksa pencereye sürükleyebilirsin.",
+    "hotkey_desc": "Explorer'da seçili dosyalarla küçük pencereyi açar",
     "hotkey_change": "Değiştir",
     "hotkey_prompt": "Tuş kombinasyonuna bas",
     "hotkey_cancel_hint": "vazgeçmek için Esc",
     "hotkey_need_modifier": "Ctrl, Alt veya Shift ile birlikte bir tuşa bas.",
     "hotkey_taken": "{combo} kaydedilemedi; başka bir uygulama kullanıyor olabilir.",
     "startup_name": "Windows ile başlat",
-    "startup_desc": "Kısayolun her açılışta hazır olması için Triton saat alanında bekler. "
-        "Dönüştürme yapmadığı sürece neredeyse hiç kaynak kullanmaz.",
+    "startup_desc": "Kısayol her oturumda hazır olur",
     "agent_running": "Arka planda çalışıyor",
     "agent_stopped": "Arka planda çalışmıyor",
     "settings_windows_only": "Bu ayarlar yalnızca Windows'ta çalışır.",
@@ -188,7 +169,6 @@ _TR: dict[str, str] = {
     "quick_empty": "Dosyaları buraya bırak",
     "quick_hint_hotkey": "ya da Explorer'da seç ve {combo}",
     "quick_hint_plain": "ya da Explorer'da dosyaya sağ tıkla",
-    "quick_all_to": "Hepsi",
     "quick_convert": "Dönüştür ({count})",
     "quick_save": "Kaydet ({count})",
     "quick_saved": "{count} dosya kaydedildi",
@@ -206,34 +186,28 @@ _TR: dict[str, str] = {
 
 _EN: dict[str, str] = {
     "app_title": "Triton",
-    "app_tagline": "local file converter",
 
     # toolbar and list
     "btn_add_files": "Add files",
     "btn_add_folder": "Add folder",
     "btn_clear_list": "Clear list",
     "empty_title": "Drop files here",
-    "empty_hint": "or add files or a folder above",
     "empty_formats": "MP4 · MP3 · WAV · JPG · PNG · PDF · DOCX · PPTX · XLSX …",
     "file_count_one": "{count} file",
     "file_count_other": "{count} files",
     "skipped_files": "{count} skipped (unsupported or already added)",
-    "bulk_label": "Convert all to",
-    "bulk_placeholder": "choose format",
+    "bulk_placeholder": "Convert all to",
     "bulk_applied": "{applied} of {total} set to {fmt}",
     "show_more": "Show {step} more ({hidden} hidden)",
     "tooltip_remove": "Remove from list",
 
     # row status
-    "status_pending": "Waiting",
     "status_converting": "Converting…",
     "status_save": "Save",
     "status_error": "Failed",
     "conversion_error_title": "Conversion failed — {name}",
 
     # footer
-    "save_folder_label": "Save to",
-    "change": "Change",
     "convert": "Convert",
     "convert_n": "Convert ({count})",
     "converting_progress": "Converting {done}/{total}",
@@ -246,21 +220,16 @@ _EN: dict[str, str] = {
     "engines_title": "Conversion engines",
     "back": "Back",
     "engine_ffmpeg_name": "FFmpeg",
-    "engine_ffmpeg_desc": "For video and audio conversions. Downloaded into the "
-        "app's own folder only, never installed system-wide.",
+    "engine_ffmpeg_meta": "Video and audio  ·  never installed system-wide",
     "engine_docs_name": "Document engine",
-    "engine_docs_desc": "Converts Word, Excel, PowerPoint, ODT and text files to "
-        "PDF, printing through Edge or Chrome. Text, tables and images are kept; "
-        "page layout, headers/footers and custom fonts are not reproduced exactly.",
-    "engine_docs_status": "Built in, nothing to install",
-    "engine_docs_status_nobrowser": "Edge or Chrome not found, text-based documents only",
+    "engine_docs_meta": "Word · Excel · PowerPoint · ODT → PDF",
+    "engine_docs_status": "Built in",
+    "engine_docs_status_nobrowser": "No Edge or Chrome",
     "engine_libreoffice_name": "LibreOffice",
-    "engine_libreoffice_desc": "Optional. For old .doc, .ppt, .rtf, .odp, .ods files "
-        "and conversions between Office formats; the engine that keeps page "
-        "layout most faithfully. Takes about 700 MB.",
+    "engine_libreoffice_meta": "Legacy formats  ·  optional  ·  ≈700 MB",
     "engine_ready": "Ready",
     "engine_not_ready": "Not installed",
-    "engine_optional_missing": "Not installed · optional",
+    "engine_optional_missing": "Not installed",
     "engine_recheck": "Check again",
     "engine_download": "Download",
     "engine_install": "Install",
@@ -310,9 +279,7 @@ _EN: dict[str, str] = {
 
     # video download
     "dl_title": "Download video",
-    "dl_intro": "Paste a link from YouTube, Instagram, TikTok and many other sites and download it "
-        "in the quality you want. Video and audio are merged into one MP4 with Triton's FFmpeg.",
-    "dl_link_label": "Link",
+    "dl_intro": "YouTube · Instagram · TikTok",
     "dl_link_placeholder": "https://…",
     "dl_paste": "Paste",
     "dl_quality_label": "Quality",
@@ -326,8 +293,7 @@ _EN: dict[str, str] = {
     "dl_quality_audio": "Audio only (MP3)",
     "dl_cookies_label": "Browser session",
     "dl_cookies_none": "Don't use",
-    "dl_cookies_hint": "For members-only, private or sign-in videos, pick the browser you're signed in "
-        "with. Triton can only download videos your account can already watch.",
+    "dl_cookies_hint": "For videos that ask you to sign in",
     "dl_button": "Download",
     "dl_button_busy": "Downloading…",
     "dl_status_idle": "Paste a link and press Download.",
@@ -346,23 +312,18 @@ _EN: dict[str, str] = {
     "dl_err_unsupported": "This link isn't supported. Make sure it's the link to the video's own page.",
     "dl_err_network": "Couldn't reach the server. Check your internet connection.",
     "settings_title": "Windows integration",
-    "settings_intro": "Put Triton where your files are: a right-click entry in Explorer "
-        "and a shortcut that works anywhere.",
     "ctx_menu_label": "Convert with Triton",
     "ctx_menu_name": "Right-click menu",
-    "ctx_menu_desc": "Right-click a file in Explorer and you get \u201cConvert with Triton\u201d. "
-        "On Windows 11 it lives in the classic menu: right-click → Show more options (or Shift+right-click).",
+    "ctx_menu_desc": "Under “Show more options” on Windows 11",
     "hotkey_name": "Quick window shortcut",
-    "hotkey_desc": "The shortcut opens a small Triton window. Files selected in Explorer drop "
-        "straight into it; otherwise drag them onto the window.",
+    "hotkey_desc": "Opens the small window with whatever Explorer has selected",
     "hotkey_change": "Change",
     "hotkey_prompt": "Press a key combination",
     "hotkey_cancel_hint": "Esc to cancel",
     "hotkey_need_modifier": "Press a key together with Ctrl, Alt or Shift.",
     "hotkey_taken": "Couldn't register {combo}; another app may be using it.",
     "startup_name": "Start with Windows",
-    "startup_desc": "Triton waits in the notification area so the shortcut is ready after every "
-        "sign-in. It uses next to nothing until it converts something.",
+    "startup_desc": "Keeps the shortcut ready after every sign-in",
     "agent_running": "Running in the background",
     "agent_stopped": "Not running in the background",
     "settings_windows_only": "These settings only work on Windows.",
@@ -372,7 +333,6 @@ _EN: dict[str, str] = {
     "quick_empty": "Drop files here",
     "quick_hint_hotkey": "or select them in Explorer and press {combo}",
     "quick_hint_plain": "or right-click a file in Explorer",
-    "quick_all_to": "All to",
     "quick_convert": "Convert ({count})",
     "quick_save": "Save ({count})",
     "quick_saved": "Saved {count} files",

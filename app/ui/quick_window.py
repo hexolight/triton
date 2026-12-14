@@ -23,12 +23,12 @@ from app.core.converter_registry import convert_file
 from app.core.job import Job, STATUS_PENDING, STATUS_CONVERTING, STATUS_DONE, STATUS_ERROR
 from app.i18n import t
 from app.shell import winmsg
-from app.ui import dnd, icons, theme
+from app.ui import chrome, dnd, icons, motion, theme
 from app.ui.textfit import fit_text
 from app.ui.tooltip import Tooltip
 from app.utils.paths import assets_dir, staging_dir
 
-WIDTH, HEIGHT = 400, 486
+WIDTH, HEIGHT = 400, 504
 MAX_ROWS = 6  # beyond this the list summarises instead of growing the window
 
 
@@ -66,8 +66,10 @@ def _unique(folder: Path, name: str) -> Path:
 
 
 class QuickRow(ctk.CTkFrame):
+    """The main window's ledger line, narrowed to fit a 400 pixel window."""
+
     def __init__(self, master, job: Job, on_remove, on_retarget):
-        super().__init__(master, fg_color=theme.INK_RAISED, corner_radius=10)
+        super().__init__(master, fg_color="transparent", corner_radius=0)
         self.job = job
         self._on_remove = on_remove
         self._full_name = job.src.name
@@ -76,24 +78,27 @@ class QuickRow(ctk.CTkFrame):
         self.grid_columnconfigure(0, weight=1)
 
         self.name_lbl = ctk.CTkLabel(self, text=self._full_name, anchor="w", text_color=theme.TEXT,
-                                     font=(theme.FONT_STRONG, 12))
-        self.name_lbl.grid(row=0, column=0, sticky="ew", padx=(11, 6), pady=(7, 0))
+                                     font=(theme.FONT_STRONG, theme.SIZE_LABEL))
+        self.name_lbl.grid(row=0, column=0, sticky="ew", padx=(2, 8), pady=(7, 0))
         self.status_lbl = ctk.CTkLabel(self, text="", anchor="w", text_color=theme.TEXT_MUTED,
-                                       font=(theme.FONT_FAMILY, 10))
-        self.status_lbl.grid(row=1, column=0, sticky="ew", padx=(11, 6), pady=(0, 7))
+                                       font=(theme.FONT_FAMILY, theme.SIZE_META))
+        self.status_lbl.grid(row=1, column=0, sticky="ew", padx=(2, 8), pady=(0, 7))
 
         targets = formats.targets_for(job.src_ext)
         self.target_menu = ctk.CTkOptionMenu(
-            self, values=targets or ["-"], width=70, height=26, corner_radius=7,
+            self, values=targets or ["-"], width=70, height=26, corner_radius=6,
             command=lambda value: on_retarget(job, value), **_menu_colours())
         if job.target_ext in targets:
             self.target_menu.set(job.target_ext)
         self.target_menu.grid(row=0, column=1, rowspan=2, padx=(0, 4))
 
-        self.remove_btn = ctk.CTkButton(self, text="", image=icons.icon("close", theme.TEXT_MUTED, 12),
-                                        width=26, height=26, corner_radius=7, **_ghost(),
+        self.remove_btn = ctk.CTkButton(self, text="", image=icons.icon("close", theme.MARK, 12),
+                                        width=24, height=24, corner_radius=6, **_ghost(),
                                         command=lambda: on_remove(self))
-        self.remove_btn.grid(row=0, column=2, rowspan=2, padx=(0, 7))
+        self.remove_btn.grid(row=0, column=2, rowspan=2, padx=(0, 2))
+
+        tk.Frame(self, height=1, bg=theme.RULE, bd=0, highlightthickness=0).grid(
+            row=2, column=0, columnspan=3, sticky="ew")
 
         self.name_lbl.bind("<Configure>", lambda _e: self._refit())
         Tooltip(self.name_lbl, lambda: str(self.job.src))
@@ -149,6 +154,7 @@ class QuickWindow(dnd.DndWindow):
         self._queue: queue.Queue = queue.Queue()
 
         self._build()
+        chrome.apply(self)
         self._refresh()
         self._poll()
 
@@ -175,17 +181,23 @@ class QuickWindow(dnd.DndWindow):
         if logo.exists():
             image = ctk.CTkImage(light_image=Image.open(logo), size=(24, 24))
             ctk.CTkLabel(header, image=image, text="").pack(side="left", padx=(0, 8))
-        ctk.CTkLabel(header, text=t("app_title"), text_color=theme.TEXT,
-                     font=(theme.FONT_BRAND, 17)).pack(side="left")
+        mark = icons.wordmark(t("app_title"), theme.TEXT, 15)
+        if mark is not None:
+            ctk.CTkLabel(header, text="", image=mark).pack(side="left")
+        else:
+            ctk.CTkLabel(header, text=t("app_title"), text_color=theme.TEXT,
+                         font=(theme.FONT_BRAND, 16)).pack(side="left")
         if self._on_open_main is not None:
             open_btn = ctk.CTkButton(header, text=t("quick_open_main"), width=92, height=26,
                                      corner_radius=7, font=(theme.FONT_FAMILY, 11), **_ghost(),
                                      command=self._open_main)
             open_btn.pack(side="right")
 
+        tk.Frame(self, height=1, bg=theme.RULE, bd=0, highlightthickness=0).grid(
+            row=0, column=0, sticky="sew", padx=0)
         self.drop_zone = ctk.CTkFrame(self, fg_color="transparent", border_width=2,
                                       border_color=theme.INK, corner_radius=12)
-        self.drop_zone.grid(row=1, column=0, sticky="nsew", padx=14)
+        self.drop_zone.grid(row=1, column=0, sticky="nsew", padx=14, pady=(4, 0))
         self.scroll = ctk.CTkScrollableFrame(self.drop_zone, fg_color="transparent",
                                              scrollbar_button_color=theme.INK_LINE,
                                              scrollbar_button_hover_color=theme.CHAMPAGNE_DIM)
@@ -193,9 +205,9 @@ class QuickWindow(dnd.DndWindow):
         self.scroll.grid_columnconfigure(0, weight=1)
 
         self.empty = ctk.CTkFrame(self.scroll, fg_color="transparent")
-        ctk.CTkLabel(self.empty, text="", image=icons.drop_hero(54)).pack(pady=(0, 10))
+        ctk.CTkLabel(self.empty, text="", image=icons.drop_hero(50)).pack(pady=(0, 14))
         ctk.CTkLabel(self.empty, text=t("quick_empty"), text_color=theme.TEXT,
-                     font=(theme.FONT_STRONG, 14)).pack()
+                     font=(theme.FONT_STRONG, theme.SIZE_BODY)).pack()
         self.hint_lbl = ctk.CTkLabel(self.empty, text=self._hint_text(), text_color=theme.TEXT_MUTED,
                                      wraplength=250, justify="center", font=(theme.FONT_FAMILY, 11))
         self.hint_lbl.pack(pady=(5, 0))
@@ -207,11 +219,9 @@ class QuickWindow(dnd.DndWindow):
         footer.grid_columnconfigure(0, weight=1)
 
         self.bulk_row = ctk.CTkFrame(footer, fg_color="transparent")
-        ctk.CTkLabel(self.bulk_row, text=t("quick_all_to"), text_color=theme.TEXT_MUTED,
-                     font=(theme.FONT_FAMILY, 11)).pack(side="left", padx=(2, 6))
-        self.bulk_menu = ctk.CTkOptionMenu(self.bulk_row, values=["-"], width=92, height=26,
-                                           corner_radius=7, command=self._apply_bulk, **_menu_colours())
-        self.bulk_menu.pack(side="left")
+        self.bulk_menu = ctk.CTkOptionMenu(self.bulk_row, values=["-"], width=128, height=26,
+                                           corner_radius=6, command=self._apply_bulk, **_menu_colours())
+        self.bulk_menu.pack(side="left", padx=(2, 0))
 
         self.primary_btn = ctk.CTkButton(footer, text="", height=40, corner_radius=10,
                                          font=(theme.FONT_STRONG, 13), command=self._primary_action)
@@ -229,7 +239,9 @@ class QuickWindow(dnd.DndWindow):
         self.hint_lbl.configure(text=self._hint_text())
 
     def _highlight(self, on: bool) -> None:
-        self.drop_zone.configure(border_color=theme.CHAMPAGNE if on else theme.INK)
+        start, end = (theme.INK, theme.CHAMPAGNE) if on else (theme.CHAMPAGNE, theme.INK)
+        motion.fade(self.drop_zone, "border_color", start, end,
+                    motion.FEEDBACK if on else motion.STATE)
 
     # ----------------------------------------------------------- visibility
     def show(self) -> None:

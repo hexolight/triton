@@ -9,6 +9,7 @@ from __future__ import annotations
 import queue
 import subprocess
 import threading
+import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
@@ -16,8 +17,7 @@ import customtkinter as ctk
 
 from app.core import video_download
 from app.i18n import t
-from app.ui import icons, theme
-from app.ui.textfit import fit_text
+from app.ui import icons, theme, views
 from app.ui.tooltip import Tooltip
 
 URL_PREFIXES = ("http://", "https://")
@@ -56,7 +56,6 @@ class DownloadView(ctk.CTkFrame):
         self._busy = False
         self._last_file: Path | None = None
         self.out_dir = Path.home() / "Downloads"
-        self._out_dir_w = -1
 
         self._quality_labels = [t(key) for key, _ in video_download.QUALITIES]
         self._browser_labels = [t("dl_cookies_none")] + [b.capitalize() for b in video_download.BROWSERS]
@@ -67,85 +66,72 @@ class DownloadView(ctk.CTkFrame):
 
     # --------------------------------------------------------------- layout
     def _build(self) -> None:
-        top = ctk.CTkFrame(self, fg_color="transparent")
-        top.grid(row=0, column=0, sticky="ew")
-        ctk.CTkButton(
-            top, text=t("back"), image=icons.icon("chevron_left", theme.TEXT_MUTED, 16), compound="left",
-            width=84, height=34, corner_radius=8, font=(theme.FONT_FAMILY, 13),
-            command=self._on_back, **_ghost(),
-        ).pack(side="left")
-        ctk.CTkLabel(top, text=t("dl_title"), text_color=theme.TEXT,
-                     font=(theme.FONT_STRONG, 18)).pack(side="left", padx=(12, 0))
-        ctk.CTkLabel(self, text=t("dl_intro"), text_color=theme.TEXT_MUTED, anchor="w", justify="left",
-                     wraplength=760, font=(theme.FONT_FAMILY, 12)
-                     ).grid(row=1, column=0, sticky="ew", pady=(14, 18), padx=2)
+        views.screen_header(self, t("dl_title"), self._on_back)
 
-        card = ctk.CTkFrame(self, fg_color=theme.INK_RAISED, corner_radius=14)
-        card.grid(row=2, column=0, sticky="ew")
-        card.grid_columnconfigure(1, weight=1)
-
-        # link
-        ctk.CTkLabel(card, text=t("dl_link_label"), text_color=theme.TEXT_MUTED,
-                     font=(theme.FONT_FAMILY, 12)).grid(row=0, column=0, sticky="w", padx=(20, 12), pady=(20, 6))
+        # the link is the whole job: it gets the width, and no label above it
+        link = ctk.CTkFrame(self, fg_color="transparent")
+        link.grid(row=2, column=0, sticky="ew", pady=(18, 0))
+        link.grid_columnconfigure(0, weight=1)
         self.url_entry = ctk.CTkEntry(
-            card, height=40, corner_radius=10, placeholder_text=t("dl_link_placeholder"),
-            fg_color=theme.INK, border_color=theme.INK_LINE, border_width=1, text_color=theme.TEXT,
-            placeholder_text_color=theme.TEXT_MUTED, font=(theme.FONT_FAMILY, 13),
+            link, height=42, corner_radius=8, placeholder_text=t("dl_link_placeholder"),
+            fg_color=theme.INK_RAISED, border_color=theme.RULE, border_width=1, text_color=theme.TEXT,
+            placeholder_text_color=theme.TEXT_MUTED, font=(theme.FONT_FAMILY, theme.SIZE_BODY),
         )
-        self.url_entry.grid(row=0, column=1, sticky="ew", pady=(20, 6))
+        self.url_entry.grid(row=0, column=0, sticky="ew")
         self.url_entry.bind("<Return>", lambda _e: self._start())
+        views.theme_entry(self.url_entry)
         ctk.CTkButton(
-            card, text=t("dl_paste"), width=92, height=40, corner_radius=10, font=(theme.FONT_FAMILY, 13),
-            fg_color=theme.INK_HOVER, hover_color=theme.INK_LINE, text_color=theme.TEXT, border_width=0,
-            command=self._paste,
-        ).grid(row=0, column=2, padx=(8, 20), pady=(20, 6))
+            link, text=t("dl_paste"), width=88, height=42, corner_radius=8,
+            font=(theme.FONT_FAMILY, theme.SIZE_BODY), command=self._paste,
+            fg_color=theme.INK_RAISED, hover_color=theme.INK_HOVER, text_color=theme.TEXT, border_width=0,
+        ).grid(row=0, column=1, padx=(8, 0))
+        ctk.CTkLabel(self, text=t("dl_intro"), text_color=theme.TEXT_MUTED, anchor="w",
+                     font=(theme.FONT_FAMILY, theme.SIZE_META)
+                     ).grid(row=3, column=0, sticky="w", padx=4, pady=(8, 16))
 
-        # quality + cookies
-        ctk.CTkLabel(card, text=t("dl_quality_label"), text_color=theme.TEXT_MUTED,
-                     font=(theme.FONT_FAMILY, 12)).grid(row=1, column=0, sticky="w", padx=(20, 12), pady=6)
-        opts = ctk.CTkFrame(card, fg_color="transparent")
-        opts.grid(row=1, column=1, columnspan=2, sticky="w", pady=6)
-        self.quality_menu = _menu(opts, self._quality_labels, 210)
+        tk.Frame(self, height=1, bg=theme.RULE, bd=0, highlightthickness=0).grid(row=4, column=0, sticky="ew")
+
+        # the menus carry their own labels, so only the session picker needs one
+        opts = ctk.CTkFrame(self, fg_color="transparent")
+        opts.grid(row=5, column=0, sticky="ew", pady=(16, 0))
+        self.quality_menu = _menu(opts, self._quality_labels, 200)
         self.quality_menu.pack(side="left")
         ctk.CTkLabel(opts, text=t("dl_cookies_label"), text_color=theme.TEXT_MUTED,
-                     font=(theme.FONT_FAMILY, 12)).pack(side="left", padx=(20, 8))
-        self.browser_menu = _menu(opts, self._browser_labels, 130)
+                     font=(theme.FONT_FAMILY, theme.SIZE_LABEL)).pack(side="left", padx=(22, 8))
+        self.browser_menu = _menu(opts, self._browser_labels, 132)
         self.browser_menu.pack(side="left")
-        ctk.CTkLabel(card, text=t("dl_cookies_hint"), text_color=theme.TEXT_MUTED, anchor="w", justify="left",
-                     wraplength=620, font=(theme.FONT_FAMILY, 11)
-                     ).grid(row=2, column=1, columnspan=2, sticky="w", pady=(2, 8))
+        ctk.CTkLabel(opts, text=t("dl_cookies_hint"), text_color=theme.TEXT_MUTED,
+                     font=(theme.FONT_FAMILY, theme.SIZE_META)).pack(side="left", padx=(12, 0))
 
-        # folder
-        ctk.CTkLabel(card, text=t("save_folder_label"), text_color=theme.TEXT_MUTED,
-                     font=(theme.FONT_FAMILY, 12)).grid(row=3, column=0, sticky="w", padx=(20, 12), pady=(6, 20))
-        self.out_cell = ctk.CTkFrame(card, fg_color="transparent", height=30)
-        self.out_cell.grid(row=3, column=1, columnspan=2, sticky="ew", pady=(6, 20), padx=(0, 20))
-        self.out_lbl = ctk.CTkLabel(self.out_cell, text=str(self.out_dir), text_color=theme.TEXT, anchor="w",
-                                    font=(theme.FONT_FAMILY, 12))
-        self.out_lbl.pack(side="left")
-        self.change_btn = ctk.CTkButton(self.out_cell, text=t("change"), width=70, height=30, corner_radius=8,
-                                        font=(theme.FONT_FAMILY, 12), command=self._choose_dir, **_ghost())
-        self.change_btn.pack(side="left", padx=(6, 0))
-        self.out_cell.bind("<Configure>", lambda _e: self._refit_out())
-        Tooltip(self.out_lbl, lambda: str(self.out_dir))
+        self.out_btn = ctk.CTkButton(
+            self, text="", height=30, corner_radius=6, anchor="w", compound="left",
+            image=icons.icon("folder", theme.TEXT_MUTED, 15),
+            font=(theme.FONT_FAMILY, theme.SIZE_LABEL), command=self._choose_dir, **_ghost(),
+        )
+        self.out_btn.grid(row=6, column=0, sticky="w", pady=(16, 0))
+        Tooltip(self.out_btn, lambda: str(self.out_dir))
+        self._sync_out_dir()
 
         # action + progress
         bottom = ctk.CTkFrame(self, fg_color="transparent")
-        bottom.grid(row=3, column=0, sticky="ew", pady=(18, 0))
+        bottom.grid(row=7, column=0, sticky="ew", pady=(20, 0))
         bottom.grid_columnconfigure(0, weight=1)
         self.status_lbl = ctk.CTkLabel(bottom, text=t("dl_status_idle"), text_color=theme.TEXT_MUTED, anchor="w",
-                                       justify="left", wraplength=560, font=(theme.FONT_FAMILY, 12))
+                                       justify="left", wraplength=560,
+                                       font=(theme.FONT_FAMILY, theme.SIZE_LABEL))
         self.status_lbl.grid(row=0, column=0, sticky="w", padx=2)
-        self.open_btn = ctk.CTkButton(bottom, text=t("quick_open_folder"), width=130, height=42, corner_radius=10,
-                                      font=(theme.FONT_FAMILY, 13), command=self._reveal,
-                                      fg_color=theme.INK_HOVER, hover_color=theme.INK_LINE, text_color=theme.TEXT,
-                                      border_width=0)
-        self.dl_btn = ctk.CTkButton(bottom, text=t("dl_button"), width=190, height=42, corner_radius=10,
-                                    image=icons.icon("save", theme.INK, 16), compound="left",
-                                    font=(theme.FONT_STRONG, 14), command=self._start, **_primary())
+        self.open_btn = ctk.CTkButton(bottom, text=t("quick_open_folder"), width=130, height=42, corner_radius=8,
+                                      font=(theme.FONT_FAMILY, theme.SIZE_BODY), command=self._reveal,
+                                      fg_color=theme.INK_RAISED, hover_color=theme.INK_HOVER,
+                                      text_color=theme.TEXT, border_width=0)
+        self.dl_btn = ctk.CTkButton(bottom, text=t("dl_button"), width=180, height=42, corner_radius=8,
+                                    font=(theme.FONT_STRONG, theme.SIZE_BODY), command=self._start, **_primary())
         self.dl_btn.grid(row=0, column=2)
-        self.progress = ctk.CTkProgressBar(bottom, height=4, progress_color=theme.CHAMPAGNE, fg_color=theme.INK_LINE)
+        self.progress = ctk.CTkProgressBar(bottom, height=3, progress_color=theme.CHAMPAGNE, fg_color=theme.RULE)
         self.progress.set(0)
+
+    def _sync_out_dir(self) -> None:
+        self.out_btn.configure(text="  " + (self.out_dir.name or str(self.out_dir)))
 
     # --------------------------------------------------------------- actions
     def on_show(self) -> None:
@@ -170,16 +156,7 @@ class DownloadView(ctk.CTkFrame):
         folder = filedialog.askdirectory(title=t("dialog_select_folder"), initialdir=str(self.out_dir))
         if folder:
             self.out_dir = Path(folder)
-            self._out_dir_w = -1
-            self._refit_out()
-
-    def _refit_out(self) -> None:
-        w = self.out_cell.winfo_width()
-        if w == self._out_dir_w:
-            return
-        self._out_dir_w = w
-        room = w - self.change_btn.winfo_reqwidth() - 14
-        self.out_lbl.configure(text=fit_text(self.out_lbl, str(self.out_dir), room, head_ratio=0.3))
+            self._sync_out_dir()
 
     def _reveal(self) -> None:
         try:

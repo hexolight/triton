@@ -108,6 +108,8 @@ def run(folder: str) -> int:
 
     _check_video_download(record, work)
 
+    _check_translations(record)
+
     if sys.platform == "win32":
         _check_shell_integration(record, work)
 
@@ -142,6 +144,36 @@ def _check_video_download(record, work: Path) -> None:
         record("video download (yt-dlp + FFmpeg)", ok, res.path.name if res.path else "no file")
     except Exception:  # noqa: BLE001
         record("video download (yt-dlp + FFmpeg)", False, traceback.format_exc().splitlines()[-1])
+
+
+def _check_translations(record) -> None:
+    """Both languages carry the same keys, and every key still has a string.
+
+    `t()` falls back to the key itself when a lookup misses, so a dropped entry
+    ships as "btn_add_files" printed on a button rather than as a crash.
+    """
+    from app import i18n
+
+    only_tr = sorted(set(i18n._TR) - set(i18n._EN))
+    only_en = sorted(set(i18n._EN) - set(i18n._TR))
+    record("translations match", not (only_tr or only_en), ", ".join(only_tr + only_en))
+
+    echoed = sorted(k for table in (i18n._TR, i18n._EN) for k, v in table.items() if k == v)
+    record("translations have text", not echoed, ", ".join(echoed))
+
+    if not getattr(sys, "frozen", False):  # a bundle has no source tree to scan
+        import re
+
+        used: set[str] = set()
+        for path in Path(__file__).resolve().parent.rglob("*.py"):
+            if path.name == "i18n.py":
+                continue
+            source = path.read_text(encoding="utf-8")
+            used |= set(re.findall(r"""\bt\(\s*["']([a-z0-9_]+)["']""", source))
+            for stem in re.findall(r"""\btn\(\s*["']([a-z0-9_]+)["']""", source):
+                used |= {f"{stem}_one", f"{stem}_other"}
+        missing = sorted(k for k in used if k not in i18n._TR)
+        record("every key used has a translation", not missing, ", ".join(missing))
 
 
 def _check_shell_integration(record, work: Path) -> None:

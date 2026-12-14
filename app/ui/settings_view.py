@@ -13,7 +13,7 @@ import sys
 import customtkinter as ctk
 
 from app.i18n import t
-from app.ui import icons, theme
+from app.ui import icons, theme, views
 
 if sys.platform == "win32":
     from app.shell import agent, hotkeys, registry, settings
@@ -58,57 +58,41 @@ class SettingsView(ctk.CTkFrame):
         self._build_header()
         if sys.platform != "win32":
             ctk.CTkLabel(self, text=t("settings_windows_only"), text_color=theme.TEXT_MUTED,
-                         font=(theme.FONT_FAMILY, 13)).grid(row=2, column=0, pady=40)
+                         font=(theme.FONT_FAMILY, theme.SIZE_BODY)).grid(row=2, column=0, pady=40)
             return
         self._build_cards()
 
     # --------------------------------------------------------------- layout
     def _build_header(self) -> None:
-        top = ctk.CTkFrame(self, fg_color="transparent")
-        top.grid(row=0, column=0, sticky="ew")
-        ctk.CTkButton(
-            top, text=t("back"), image=icons.icon("chevron_left", theme.TEXT_MUTED, 16), compound="left",
-            width=84, height=34, corner_radius=8, font=(theme.FONT_FAMILY, 13),
-            command=self._on_back, **_ghost(),
-        ).pack(side="left")
-        ctk.CTkLabel(top, text=t("settings_title"), text_color=theme.TEXT,
-                     font=(theme.FONT_STRONG, 18)).pack(side="left", padx=(12, 0))
-        ctk.CTkLabel(self, text=t("settings_intro"), text_color=theme.TEXT_MUTED, anchor="w",
-                     justify="left", wraplength=760, font=(theme.FONT_FAMILY, 12)
-                     ).grid(row=1, column=0, sticky="ew", pady=(14, 0), padx=2)
+        views.screen_header(self, t("settings_title"), self._on_back)
 
-    def _card(self, row: int, title: str, description: str, command) -> tuple[ctk.CTkFrame, ctk.CTkSwitch]:
-        card = ctk.CTkFrame(self, fg_color=theme.INK_RAISED, corner_radius=12)
-        card.grid(row=row, column=0, sticky="ew", pady=(14, 0))
-        card.grid_columnconfigure(0, weight=1)
-        ctk.CTkLabel(card, text=title, text_color=theme.TEXT, anchor="w",
-                     font=(theme.FONT_STRONG, 14)).grid(row=0, column=0, sticky="ew", padx=(18, 8), pady=(14, 0))
-        ctk.CTkLabel(card, text=description, text_color=theme.TEXT_MUTED, anchor="w", justify="left",
-                     wraplength=620, font=(theme.FONT_FAMILY, 12)
-                     ).grid(row=1, column=0, sticky="ew", padx=(18, 8), pady=(4, 14))
-        toggle = _switch(card, command)
-        toggle.grid(row=0, column=1, rowspan=2, padx=(8, 18))
-        return card, toggle
+    def _card(self, row: int, title: str, description: str, command) -> tuple[views.LedgerRow, ctk.CTkSwitch]:
+        entry = views.LedgerRow(self, title, description, last=row == 4)
+        entry.grid(row=row, column=0, sticky="ew")
+        toggle = _switch(entry.trailing(), command)
+        toggle.pack(side="left")
+        return entry, toggle
 
     def _build_cards(self) -> None:
         _, self.ctx_switch = self._card(2, t("ctx_menu_name"), t("ctx_menu_desc"), self._toggle_context)
 
-        hotkey_card, self.hotkey_switch = self._card(
+        hotkey_row, self.hotkey_switch = self._card(
             3, t("hotkey_name"), t("hotkey_desc"), self._toggle_hotkey)
-        row = ctk.CTkFrame(hotkey_card, fg_color="transparent")
-        row.grid(row=2, column=0, columnspan=2, sticky="ew", padx=18, pady=(0, 14))
-        self.combo_lbl = ctk.CTkLabel(row, text="", text_color=theme.CHAMPAGNE, width=112, anchor="w",
-                                      font=(theme.FONT_STRONG, 13))
+        hotkey_row.show_body()
+        self.combo_lbl = ctk.CTkLabel(hotkey_row.body, text="", text_color=theme.CHAMPAGNE, anchor="w",
+                                      font=(theme.FONT_STRONG, theme.SIZE_LABEL))
         self.combo_lbl.pack(side="left")
-        self.change_btn = ctk.CTkButton(row, text=t("hotkey_change"), width=86, height=28, corner_radius=8,
-                                        font=(theme.FONT_FAMILY, 12), command=self._begin_capture, **_ghost())
-        self.change_btn.pack(side="left", padx=(8, 0))
+        self.change_btn = ctk.CTkButton(hotkey_row.body, text=t("hotkey_change"), width=82, height=26,
+                                        corner_radius=6, font=(theme.FONT_FAMILY, theme.SIZE_LABEL),
+                                        command=self._begin_capture, **_ghost())
+        self.change_btn.pack(side="left", padx=(14, 0))
 
-        startup_card, self.startup_switch = self._card(
+        startup_row, self.startup_switch = self._card(
             4, t("startup_name"), t("startup_desc"), self._toggle_startup)
-        self.status_lbl = ctk.CTkLabel(startup_card, text="", text_color=theme.TEXT_MUTED, anchor="w",
-                                       font=(theme.FONT_FAMILY, 12))
-        self.status_lbl.grid(row=2, column=0, columnspan=2, sticky="ew", padx=18, pady=(0, 14))
+        startup_row.show_body()
+        self.status_lbl = ctk.CTkLabel(startup_row.body, text="", text_color=theme.TEXT_MUTED, anchor="w",
+                                       font=(theme.FONT_FAMILY, theme.SIZE_META))
+        self.status_lbl.pack(side="left", pady=(0, 2))
 
     # ------------------------------------------------------------ lifecycle
     def on_show(self) -> None:
