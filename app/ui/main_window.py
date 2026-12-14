@@ -481,30 +481,35 @@ class App(dnd.DndWindow):
         hv.grid_rowconfigure(0, weight=1)
 
         self.home_convert = self._home_field(
-            hv, 0, t("home_convert_title"), t("home_convert_meta"), t("empty_formats"),
+            hv, 0, "convert", t("home_convert_title"), t("home_convert_meta"), t("empty_formats"),
             lambda: self._show_view("convert"))
         self.home_download = self._home_field(
-            hv, 1, t("home_download_title"), t("home_download_meta"), t("dl_intro"),
+            hv, 1, "video", t("home_download_title"), t("home_download_meta"), t("dl_intro"),
             lambda: self._show_view("download"))
 
-    def _home_field(self, parent, column: int, title: str, lead: str, formats: str, command):
+    def _home_field(self, parent, column: int, mark: str, title: str, lead: str, formats: str, command):
         field = ctk.CTkFrame(parent, fg_color="transparent", corner_radius=0,
                              border_width=1, border_color=theme.RULE)
         field.grid(row=0, column=column, sticky="nsew", padx=(0, 18) if column == 0 else (0, 0))
         field.grid_columnconfigure(0, weight=1)
-        field.grid_rowconfigure((0, 4), weight=1)
+        field.grid_rowconfigure((0, 5), weight=1)
+
+        # the mark sits above the type on the same left edge, so the three
+        # elements read as one block rather than as a centred badge
+        mark_lbl = ctk.CTkLabel(field, text="", image=icons.icon(mark, theme.TEXT, 34))
+        mark_lbl.grid(row=1, column=0, sticky="w", padx=32, pady=(0, 20))
 
         # ranged left, not centred: the tension between the big type and the
         # empty field is the composition, and centring flattens it
         heading = surface.heading(field, title, theme.SIZE_DISPLAY, theme.TEXT, tracking=-0.015,
                                   anchor="w")
-        heading.grid(row=1, column=0, sticky="w", padx=32, pady=(0, 16))
+        heading.grid(row=2, column=0, sticky="w", padx=32, pady=(0, 16))
         lead_lbl = ctk.CTkLabel(field, text=lead, text_color=theme.TEXT, anchor="w",
                                 font=(theme.FONT_FAMILY, theme.SIZE_BODY))
-        lead_lbl.grid(row=2, column=0, sticky="w", padx=32)
+        lead_lbl.grid(row=3, column=0, sticky="w", padx=32)
         formats_lbl = ctk.CTkLabel(field, text=formats, text_color=theme.TEXT_MUTED, wraplength=300,
                                    justify="left", anchor="w", font=(theme.FONT_FAMILY, theme.SIZE_META))
-        formats_lbl.grid(row=3, column=0, sticky="w", padx=32, pady=(12, 0))
+        formats_lbl.grid(row=4, column=0, sticky="w", padx=32, pady=(12, 0))
 
         # the whole field is the control, so every part of it answers
         def enter(_e=None) -> None:
@@ -515,7 +520,7 @@ class App(dnd.DndWindow):
             motion.fade(field, "border_color", theme.TEXT, theme.RULE, motion.STATE)
             field.configure(fg_color="transparent")
 
-        for part in (field, heading, lead_lbl, formats_lbl):
+        for part in (field, mark_lbl, heading, lead_lbl, formats_lbl):
             part.bind("<Enter>", enter, add="+")
             part.bind("<Leave>", leave, add="+")
             part.bind("<Button-1>", lambda _e: command(), add="+")

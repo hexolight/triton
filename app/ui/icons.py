@@ -45,6 +45,16 @@ _SHAPES: dict[str, list[list[tuple[float, float]]]] = {
     "check": [[(5, 12.5), (10, 17.5), (19, 7)]],
     "folder": [[(3.6, 18.6), (3.6, 6.4), (9.2, 6.4), (11.2, 9.1), (20.4, 9.1),
                 (20.4, 18.6), (3.6, 18.6)]],
+    # the two things the app does, drawn on the same grid as everything else:
+    # one format becoming another, and a frame with something playing in it
+    "convert": [
+        [(3.5, 9), (20.5, 9)], [(16.2, 5.2), (20.5, 9), (16.2, 12.8)],
+        [(20.5, 15), (3.5, 15)], [(7.8, 11.2), (3.5, 15), (7.8, 18.8)],
+    ],
+    "video": [
+        [(3.6, 5.4), (20.4, 5.4), (20.4, 18.6), (3.6, 18.6), (3.6, 5.4)],
+        [(10.2, 9.3), (15.6, 12), (10.2, 14.7), (10.2, 9.3)],
+    ],
     # a field to drop into, marked at its corners: the save glyph already means
     # "save this", and one mark cannot stand for two different things
     "drop": [
